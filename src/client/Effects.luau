@@ -3,7 +3,10 @@
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
-local Types = require(script.Parent.Parent.Types)
+local shared = script.Parent.Parent
+local GearModels = require(shared.GearModels)
+local Types = require(shared.Types)
+local arrowVisual = require(shared.Config).arrowVisual
 
 local Effects = {}
 
@@ -27,7 +30,48 @@ local function fade(part: Part, duration: number, size: Vector3?)
 	Debris:AddItem(part, duration + 0.05)
 end
 
-function Effects.attack(style: Types.MoveKind, origin: Vector3, impact: Vector3, color: Color3, range: number)
+local function arrowShot(origin: Vector3, impact: Vector3)
+	local segment = impact - origin
+	local distance = segment.Magnitude
+	if distance <= 0.06 then return end
+
+	local flightTime = math.clamp(distance / arrowVisual.speed, arrowVisual.minFlightTime, arrowVisual.maxFlightTime)
+	local direction = segment.Unit
+
+	local trace = effectPart(arrowVisual.traceColor)
+	trace.Name = "ArrowAirTrace"
+	trace.Material = Enum.Material.SmoothPlastic
+	trace.Transparency = arrowVisual.traceTransparency
+	trace.Size = Vector3.new(arrowVisual.traceWidth, arrowVisual.traceWidth, distance)
+	trace.CFrame = CFrame.lookAlong((origin + impact) / 2, direction)
+	fade(trace, flightTime + arrowVisual.fadeTime)
+
+	local arrow = GearModels.create("arrow", "OverdriveArrow")
+	arrow.Anchored = true
+	arrow.CastShadow = false
+	arrow.CFrame = CFrame.lookAlong(origin, direction)
+	local glow = Instance.new("PointLight")
+	glow.Color = arrowVisual.glowColor
+	glow.Range = 4
+	glow.Brightness = 0.6
+	glow.Parent = arrow
+	arrow.Parent = workspace
+	local endPosition = impact - direction * math.min(arrow.Size.Z / 2, distance * 0.5)
+	local travel = TweenService:Create(arrow, TweenInfo.new(flightTime, Enum.EasingStyle.Linear), {
+		CFrame = CFrame.lookAlong(endPosition, direction),
+	})
+	travel.Completed:Once(function()
+		if arrow.Parent then fade(arrow, arrowVisual.fadeTime) end
+	end)
+	travel:Play()
+	Debris:AddItem(arrow, flightTime + arrowVisual.fadeTime + 0.15)
+end
+
+function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vector3, color: Color3, range: number)
+	if style == "arrow" then
+		arrowShot(origin, impact)
+		return
+	end
 	local body = effectPart(color)
 	local distance = (impact - origin).Magnitude
 	if style == "pulse" then

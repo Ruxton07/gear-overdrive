@@ -24,6 +24,47 @@ function HitDetection.validDirection(direction: Vector3)
 	return magnitude >= 1 - Config.aimTolerance and magnitude <= 1 + Config.aimTolerance
 end
 
+local function shotParams(character: Model): RaycastParams
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	params.IgnoreWater = true
+	return params
+end
+
+local function hitPlayer(hit: RaycastResult?): Player?
+	if not hit then return nil end
+	local model = hit.Instance:FindFirstAncestorOfClass("Model")
+	return if model then Players:GetPlayerFromCharacter(model) else nil
+end
+
+export type Trace = { origin: Vector3, impact: Vector3, target: Player? }
+
+function HitDetection.weaponTraces(character: Model, root: BasePart, move: Types.Move, aim: Vector3,
+	muzzles: { Vector3 }): { Trace }
+	local aimOrigin = root.Position + Vector3.yAxis * Config.originHeight
+	local params = shotParams(character)
+	local ray = aim * move.range
+	local centerHit = workspace:Raycast(aimOrigin, ray, params)
+	local convergence = if centerHit then centerHit.Position else aimOrigin + ray
+	local traces: { Trace } = {}
+	for _, muzzle in muzzles do
+		-- A barrel pushed through a wall cannot shoot from the far side of that wall.
+		local obstruction = workspace:Raycast(aimOrigin, muzzle - aimOrigin, params)
+		if obstruction then
+			table.insert(traces, { origin = obstruction.Position, impact = obstruction.Position, target = hitPlayer(obstruction) })
+			continue
+		end
+		local towardAim = convergence - muzzle
+		local direction = if towardAim:Dot(aim) > 0 then towardAim.Unit else aim
+		local muzzleRay = direction * move.range
+		local hit = workspace:Raycast(muzzle, muzzleRay, params)
+		local impact = if hit then hit.Position else muzzle + muzzleRay
+		table.insert(traces, { origin = muzzle, impact = impact, target = hitPlayer(hit) })
+	end
+	return traces
+end
+
 function HitDetection.resolve(player: Player, move: Types.Move, direction: Vector3,
 	canTarget: (Player) -> boolean, damage: number, applyDamage: (Player, number) -> ()): (Vector3?, Vector3?)
 	if not HitDetection.validDirection(direction) then return nil, nil end
@@ -32,19 +73,13 @@ function HitDetection.resolve(player: Player, move: Types.Move, direction: Vecto
 	local origin = root.Position + Vector3.new(0, Config.originHeight, 0)
 	direction = direction.Unit
 
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
-	params.IgnoreWater = true
+	local params = shotParams(character)
 	local impact: Vector3
 	if move.kind == "ray" then
 		local hit = workspace:Raycast(origin, direction * move.range, params)
 		impact = if hit then hit.Position else origin + direction * move.range
-		if hit then
-			local model = hit.Instance:FindFirstAncestorOfClass("Model")
-			local target = if model then Players:GetPlayerFromCharacter(model) else nil
-			if target and canTarget(target) then applyDamage(target, damage) end
-		end
+		local target = hitPlayer(hit)
+		if target and canTarget(target) then applyDamage(target, damage) end
 	elseif move.kind == "rail" then
 		-- World geometry stops the beam. Fighters in its path can all take damage.
 		local characters = {}

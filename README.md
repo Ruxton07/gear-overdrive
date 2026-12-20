@@ -21,7 +21,9 @@ The place supplies `ServerScriptService.ProfileService`. Rojo owns only the game
 | Open or close move descriptions | E | X | Move Info |
 | Return to the lobby | M | Y | Lobby |
 
-Ben’s **Twin Lasers** deal 12.5 damage on a hit. For **Tri-Beam Bow**, ready slot 2, hold fire up to five seconds, then release. A full draw deals up to 40 damage per beam. Ben’s **Forward Roll** moves him forward and stops against solid cover. Beatrix’s passive is **Wingstep**, a short forward burst. Ben’s slots 3 and 4 are reserved.
+Ben’s **Twin Lasers** fire one green beam from each muzzle, for 12.5 total damage when both beams hit. Beatrix’s **Facet Bow** deals 13 damage along a straight server ray. Its arrow and gray air trace are visual effects. The models are Roblox’s [Double Fire Laser Gun](https://www.roblox.com/catalog/183355892/Double-Fire-Laser-Gun) and [Dynamically Lit Bow and Arrow](https://www.roblox.com/catalog/160198008/Dynamically-Lit-Bow-and-Arrow).
+
+For **Tri-Beam Bow**, ready slot 2, hold fire up to five seconds, then release. A full draw deals up to 40 damage per beam. Ben’s **Forward Roll** moves him forward and stops against solid cover. Beatrix’s passive is **Wingstep**, a short forward burst. Ben’s slots 3 and 4 are reserved.
 
 ## Character upgrades
 
@@ -42,7 +44,7 @@ Credited PvP KOs pay **50 Gold**. The wallet is shared across fighters, and each
 3. **Gear and abilities.** Deploy as Ben and check for the Twin Lasers Tool on spawn. Press E then 2 to read the bow description while it’s locked. Close Move Info and try slot 2 at Level 1. Earn 100 Gold, return to Home, and buy Ben’s Level 2 upgrade. Redeploy and ready slot 2, then hold fire until full draw and release. Repeat with a short hold and compare damage. Slot 1 returns to the weapon. Ben’s slots 3 and 4 stay locked.
 4. **Passives.** Press F as Ben in a clear lane and again facing solid cover. The roll travels forward in the clear and stops at cover. Try F on Beatrix and check that Wingstep has its own cooldown. F browses the passive description while Move Info is open.
 5. **Upgrades.** Try to upgrade at zero Gold and while deployed. Check that Gold and level stay unchanged. Earn Gold, buy Ben’s upgrade, and verify that Beatrix stays at Level 1. Upgrade Beatrix and verify that each purchase only unlocks the corresponding ability.
-6. **PvP and rejected requests.** Use **Server & Clients** with two players. A Twin Lasers hit takes 12.5 HP and leaves the victim free to move. Cover blocks shots. A KO awards the attacker one KO and 50 Gold, and the victim receives one fall. The victim returns to Home automatically after the knockout message. Try firing during a cooldown, starting a charge with the weapon selected, releasing the bow without charging, changing fighter in the arena, sending non-unit aim, or attempting to deploy during the knockout message. Check that rejected attacks do not damage anyone or spend an attack cooldown.
+6. **PvP and rejected requests.** Use **Server & Clients** with two players. Landing both Twin Lasers beams takes 12.5 HP, and a Facet Bow hit takes 13 HP. Both leave the victim free to move. Cover blocks shots. A KO awards the attacker one KO and 50 Gold, and the victim receives one fall. The victim returns to Home automatically after the knockout message. Try firing during a cooldown, starting a charge with the weapon selected, releasing the bow without charging, changing fighter in the arena, sending non-unit aim, or attempting to deploy during the knockout message. Check that rejected attacks do not damage anyone or spend an attack cooldown.
 7. **Live save.** In a controlled published test environment, earn a KO and buy an upgrade, then rejoin. The lifetime KO count remains in ProfileService while Gold and levels reset. This check requires live DataStore access.
 
-Both fighters use Roblox Marketplace outfits. Gear models and hit effects are prototypes.
+Both fighters use Roblox Marketplace outfits.

@@ -28,6 +28,16 @@ return {
 		passiveBounds = Vector3.new(2.4, 2.6, 1.5),
 		passiveClearance = 0.12,
 	},
+	arrowVisual = {
+		speed = 360,
+		minFlightTime = 0.04,
+		maxFlightTime = 0.28,
+		fadeTime = 0.09,
+		traceWidth = 0.075,
+		traceTransparency = 0.56,
+		traceColor = Color3.fromRGB(184, 190, 197),
+		glowColor = Color3.fromRGB(186, 230, 219),
+	},
 	requestIntervals = {
 		Fire = 0.055, Passive = 0.10, Select = 0.10, ShiftLock = 0.10, Upgrade = 0.25,
 		Ready = 0.10, BeginCharge = 0.10, CancelCharge = 0.10, Deploy = 0.30, Lobby = 0.30,

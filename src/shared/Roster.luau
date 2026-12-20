@@ -13,10 +13,11 @@ local fighters: { [string]: Types.Fighter } = {
 		suit = Color3.fromRGB(30, 38, 50),
 		skin = Color3.fromRGB(215, 161, 115),
 		outfit = { shirt = 607785314, pants = 398633812, hair = 376548738, faceAccessory = 376527500 },
+		weaponModel = "dualLaser",
 		weapon = {
 			id = "rivet", name = "Twin Lasers", kind = "ray", damage = 12.5, range = 85, cooldown = 0.55,
-			description = "Fire a pair of green laser beams. The two emitters count as one hit.",
-			color = laserGreen, paired = true,
+			description = "Fire one green beam from each blaster. Landing both beams deals the full damage.",
+			color = laserGreen,
 		},
 		abilities = {
 			[2] = {
@@ -39,9 +40,10 @@ local fighters: { [string]: Types.Fighter } = {
 		suit = Color3.fromRGB(36, 32, 64),
 		skin = Color3.fromRGB(156, 104, 75),
 		outfit = { shirt = 6780460064, pants = 13988183102, hair = 451220849, backAccessory = 2859524688 },
+		weaponModel = "litBow",
 		weapon = {
-			id = "facet", name = "Facet Caster", kind = "ray", damage = 13, range = 100, cooldown = 0.45,
-			description = "Send a precise shot from your crystal caster toward the crosshair.",
+			id = "facet", name = "Facet Bow", kind = "ray", damage = 13, range = 100, cooldown = 0.45,
+			description = "Release a glowing arrow in a straight line. It stops at the first fighter or surface it hits.",
 		},
 		abilities = {
 			[2] = {

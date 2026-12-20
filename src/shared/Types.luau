@@ -3,6 +3,7 @@
 export type FighterId = "Ben" | "Beatrix"
 export type Phase = "Loading" | "Lobby" | "Deploying" | "Arena" | "Returning" | "Unavailable"
 export type MoveKind = "ray" | "arc" | "rail" | "pulse"
+export type AttackStyle = MoveKind | "arrow"
 export type Move = {
 	id: string,
 	name: string,
@@ -15,7 +16,6 @@ export type Move = {
 	unlockLevel: number?,
 	charge: { duration: number, rays: number, spread: number, minimumPower: number }?,
 	color: Color3?,
-	paired: boolean?,
 }
 export type Outfit = {
 	hair: number,
@@ -43,6 +43,7 @@ export type Fighter = {
 	skin: Color3,
 	outfit: Outfit,
 	weapon: Move,
+	weaponModel: "dualLaser" | "litBow",
 	abilities: { [number]: Move },
 	passive: Passive,
 }
@@ -57,7 +58,7 @@ export type Request =
 export type Effect =
 	{ kind: "Notice", text: string }
 	| { kind: "Hit", damage: number }
-	| { kind: "Attack", style: MoveKind, origin: Vector3, impact: Vector3, color: Color3, range: number }
+	| { kind: "Attack", style: AttackStyle, origin: Vector3, impact: Vector3, color: Color3, range: number }
 	| { kind: "Passive", character: Model, style: "roll" | "glide", duration: number, color: Color3 }
 
 export type SavedData = { version: number, knockouts: { [string]: number } }

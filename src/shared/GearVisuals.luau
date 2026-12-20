@@ -1,24 +1,46 @@
 --!strict
 
 local Types = require(script.Parent.Types)
+local GearModels = require(script.Parent.GearModels)
 local GearVisuals = {}
+
+local function mount(parent: Instance, body: BasePart, part: Part, offset: CFrame)
+	part.CFrame = body.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = body
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = parent
+end
 
 local function plate(parent: Instance, body: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3, glow: boolean?)
 	local part = Instance.new("Part")
 	part.Name = name
 	part.Size = size
-	part.CFrame = body.CFrame * offset
 	part.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	part.Color = color
 	part.Massless = true
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
-	part.Parent = parent
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = body
-	weld.Part1 = part
-	weld.Parent = part
+	mount(parent, body, part, offset)
+end
+
+local function handFor(character: Model, side: string): BasePart?
+	local hand = character:FindFirstChild(side .. "Hand") or character:FindFirstChild(side .. " Arm")
+	return if hand and hand:IsA("BasePart") then hand else nil
+end
+
+local function addMuzzle(body: BasePart, position: Vector3)
+	local muzzle = Instance.new("Attachment")
+	muzzle.Name = "Muzzle"
+	muzzle.Position = position
+	muzzle.Parent = body
+end
+
+local function heldWeapon(character: Model): Tool?
+	local weapon = character:FindFirstChildOfClass("Tool")
+	return if weapon and weapon:GetAttribute("OverdriveWeapon") then weapon else nil
 end
 
 function GearVisuals.equip(character: Model, fighter: Types.Fighter)
@@ -30,26 +52,65 @@ function GearVisuals.equip(character: Model, fighter: Types.Fighter)
 	weapon.CanBeDropped = false
 	weapon.ManualActivationOnly = true
 	weapon:SetAttribute("OverdriveWeapon", true)
-	local hands = if move.paired then { "RightHand", "LeftHand" } else { "RightHand" }
-	local accent = move.color or fighter.accent
-	for _, handName in hands do
-		local hand = character:FindFirstChild(handName)
-			or character:FindFirstChild(if handName == "RightHand" then "Right Arm" else "Left Arm")
-		if not hand or not hand:IsA("BasePart") then continue end
-		local offset = CFrame.new(0, -0.15, -0.46)
-		plate(weapon, hand, "Housing", Vector3.new(0.55, 0.51, 1.32), offset, fighter.armor)
-		plate(weapon, hand, "Emitter", Vector3.new(0.34, 0.23, 0.08), offset * CFrame.new(0, 0, -0.70), accent, true)
-		plate(weapon, hand, "Power cell", Vector3.new(0.21, 0.11, 0.86), offset * CFrame.new(0, 0.28, 0), accent, true)
+	weapon:SetAttribute("WeaponVisible", true)
+
+	if fighter.weaponModel == "dualLaser" then
+		weapon:SetAttribute("CatalogAssetId", GearModels.laserCatalogId)
+		for _, side in { "Right", "Left" } do
+			local hand = handFor(character, side)
+			if not hand then continue end
+			local gun = GearModels.create("laser", side .. "Laser")
+			addMuzzle(gun, GearModels.laserMuzzle)
+			mount(weapon, hand, gun, CFrame.new(0, -0.13, -0.65))
+		end
+	else
+		weapon:SetAttribute("CatalogAssetId", GearModels.bowCatalogId)
+		local hand = handFor(character, "Left")
+		if hand then
+			local bow = GearModels.create("bow", "Bow")
+			addMuzzle(bow, GearModels.arrowOnBow.Position)
+			mount(weapon, hand, bow, CFrame.new(0, -0.11, -0.42) * CFrame.Angles(-math.pi / 2, 0, 0))
+			mount(weapon, bow, GearModels.create("arrow", "NockedArrow"), GearModels.arrowOnBow)
+		end
 	end
 	weapon.Parent = character
 end
 
-function GearVisuals.showWeapon(character: Model, visible: boolean)
-	local weapon = character:FindFirstChildOfClass("Tool")
-	if not weapon or not weapon:GetAttribute("OverdriveWeapon") then return end
+function GearVisuals.muzzlePositions(character: Model): { Vector3 }
+	local weapon = heldWeapon(character)
+	local positions: { Vector3 } = {}
+	if not weapon then return positions end
 	for _, part in weapon:GetChildren() do
-		if part:IsA("BasePart") then part.Transparency = if visible then 0 else 1 end
+		local muzzle = part:FindFirstChild("Muzzle")
+		if muzzle and muzzle:IsA("Attachment") then table.insert(positions, muzzle.WorldPosition) end
 	end
+	return positions
+end
+
+function GearVisuals.showWeapon(character: Model, visible: boolean)
+	local weapon = heldWeapon(character)
+	if not weapon then return end
+	weapon:SetAttribute("WeaponVisible", visible)
+	for _, part in weapon:GetChildren() do
+		if part:IsA("BasePart") then
+			local nocking = part.Name == "NockedArrow" and weapon:GetAttribute("NockingArrow")
+			part.Transparency = if visible and not nocking then 0 else 1
+		end
+	end
+end
+
+function GearVisuals.renockArrow(character: Model, seconds: number)
+	local weapon = heldWeapon(character)
+	if not weapon then return end
+	local arrow = weapon:FindFirstChild("NockedArrow")
+	if not arrow or not arrow:IsA("BasePart") then return end
+	weapon:SetAttribute("NockingArrow", true)
+	arrow.Transparency = 1
+	task.delay(seconds, function()
+		if weapon.Parent ~= character or arrow.Parent ~= weapon then return end
+		weapon:SetAttribute("NockingArrow", false)
+		if weapon:GetAttribute("WeaponVisible") then arrow.Transparency = 0 end
+	end)
 end
 
 function GearVisuals.showBow(character: Model, color: Color3?)

@@ -56,6 +56,32 @@ function Combat.beginCharge(player: Player)
 	Replication.set(player, "ChargeAt", now)
 end
 
+local function fireWeapon(player: Player, fighterId: Types.FighterId, fighter: Types.Fighter, aim: Vector3, now: number): boolean
+	local character, _, root = HitDetection.body(player)
+	if not character or not root then return false end
+	local weapon = fighter.weapon
+	local traces = HitDetection.weaponTraces(character, root, weapon, aim.Unit, GearVisuals.muzzlePositions(character))
+	if #traces == 0 then return false end
+
+	local bow = fighter.weaponModel == "litBow"
+	local damagePerTrace = if bow then weapon.damage else weapon.damage / 2
+	local damage: { [Player]: number } = {}
+	for _, trace in traces do
+		local target = trace.target
+		if target and target ~= player and PlayerState.canTarget(target, now) then
+			damage[target] = (damage[target] or 0) + damagePerTrace
+		end
+		Replication.broadcast({
+			kind = "Attack", style = if bow then "arrow" else "ray",
+			origin = trace.origin, impact = trace.impact, range = weapon.range,
+			color = weapon.color or fighter.accent,
+		})
+	end
+	for target, amount in damage do PlayerState.damage(target, player, fighterId, now, amount) end
+	if bow then GearVisuals.renockArrow(character, weapon.cooldown) end
+	return true
+end
+
 function Combat.attack(player: Player, aim: Vector3)
 	local fighterId, move = PlayerState.attackChoice(player)
 	local timers = cooldowns[player.UserId]
@@ -71,6 +97,15 @@ function Combat.attack(player: Player, aim: Vector3)
 	local look = player:GetCameraState().CFrame.LookVector
 	if not (aim:Dot(look) >= Config.combat.minCameraAlignment) then return end
 	local fighter = Roster.fighters[fighterId]
+	if move == fighter.weapon then
+		if fireWeapon(player, fighterId, fighter, aim, now) then
+			PlayerState.endProtection(player)
+			timers.nextAttack = now + Config.combat.globalCooldown
+			setCooldown(player, timers, move, now)
+		end
+		return
+	end
+
 	local damage = move.damage
 	local charge = move.charge
 	if charge then
@@ -95,12 +130,6 @@ function Combat.attack(player: Player, aim: Vector3)
 		if not origin or not impact then break end
 		fired = true
 		local color = move.color or fighter.accent
-		if move.paired then
-			local separation = aimFrame.RightVector * 0.58
-			Replication.broadcast({ kind = "Attack", style = move.kind, origin = origin - separation,
-				impact = impact, color = color, range = move.range })
-			origin += separation
-		end
 		Replication.broadcast({ kind = "Attack", style = move.kind, origin = origin,
 			impact = impact, color = color, range = move.range })
 	end
