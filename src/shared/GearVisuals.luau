@@ -4,8 +4,9 @@ local Types = require(script.Parent.Types)
 local GearModels = require(script.Parent.GearModels)
 local GearVisuals = {}
 
-local laserSides = { "Right", "Left" }
+local sides = { "Right", "Left" }
 local laserGrip = CFrame.new(0, -0.20, -0.53)
+local bowGrip = CFrame.new(0, -0.10, -0.12) * CFrame.Angles(-math.pi / 2, 0, 0)
 local aimingHandRotation = CFrame.Angles(math.pi / 2, 0, 0)
 
 local function mount(parent: Instance, body: BasePart, part: Part, offset: CFrame)
@@ -35,22 +36,21 @@ local function handFor(character: Model, side: string): BasePart?
 	return if hand and hand:IsA("BasePart") then hand else nil
 end
 
-local function poseLaserArm(character: Model, hand: BasePart, side: string): boolean
+local function poseArm(character: Model, hand: BasePart, side: string, pose: CFrame, elbow: Vector3): boolean
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local torso = character:FindFirstChild("UpperTorso")
 	local upperArm = character:FindFirstChild(side .. "UpperArm")
 	if not humanoid or not torso or not upperArm then return false end
 
-	local name = side .. "LaserAim"
-	local sign = if side == "Right" then 1 else -1
+	local name = side .. "WeaponAim"
 	local target = Instance.new("Attachment")
 	target.Name = name .. "Target"
-	target.CFrame = CFrame.new(sign * 1.32, 0.26, -1.44) * aimingHandRotation
+	target.CFrame = pose
 	target.Parent = torso
 
 	local pole = Instance.new("Attachment")
 	pole.Name = name .. "Elbow"
-	pole.Position = Vector3.new(sign * 2.08, -1.20, -0.35)
+	pole.Position = elbow
 	pole.Parent = torso
 
 	local aim = Instance.new("IKControl")
@@ -90,22 +90,30 @@ function GearVisuals.equip(character: Model, fighter: Types.Fighter)
 
 	if fighter.weaponModel == "dualLaser" then
 		weapon:SetAttribute("CatalogAssetId", GearModels.laserCatalogId)
-		for _, side in laserSides do
+		for _, side in sides do
 			local hand = handFor(character, side)
 			if not hand then continue end
-			local grip = if poseLaserArm(character, hand, side) then aimingHandRotation:Inverse() * laserGrip else laserGrip
+			local sign = if side == "Right" then 1 else -1
+			local pose = CFrame.new(sign * 1.32, 0.26, -1.44) * aimingHandRotation
+			local posed = poseArm(character, hand, side, pose, Vector3.new(sign * 2.08, -1.20, -0.35))
+			local grip = if posed then aimingHandRotation:Inverse() * laserGrip else laserGrip
 			local gun = GearModels.create("laser", side .. "Laser")
 			addMuzzle(gun, GearModels.laserMuzzle)
 			mount(weapon, hand, gun, grip)
 		end
 	else
 		weapon:SetAttribute("CatalogAssetId", GearModels.bowCatalogId)
-		local hand = handFor(character, "Left")
-		if hand then
+		local bowHand = handFor(character, "Left")
+		if bowHand then
+			local pose = CFrame.new(-1.12, 0.34, -1.44) * aimingHandRotation
+			local posed = poseArm(character, bowHand, "Left", pose, Vector3.new(-2, -0.96, -0.16))
 			local bow = GearModels.create("bow", "Bow")
-			addMuzzle(bow, GearModels.arrowOnBow.Position)
-			mount(weapon, hand, bow, CFrame.new(0, -0.11, -0.42) * CFrame.Angles(-math.pi / 2, 0, 0))
-			mount(weapon, bow, GearModels.create("arrow", "NockedArrow"), GearModels.arrowOnBow)
+			local arrow = GearModels.create("arrow", "NockedArrow")
+			local grip = if posed then aimingHandRotation:Inverse() * bowGrip else bowGrip
+			local tip = GearModels.arrowOnBow:PointToWorldSpace(-Vector3.zAxis * arrow.Size.Z / 2)
+			addMuzzle(bow, tip)
+			mount(weapon, bowHand, bow, grip)
+			mount(weapon, bow, arrow, GearModels.arrowOnBow)
 		end
 	end
 	weapon.Parent = character
@@ -126,12 +134,10 @@ function GearVisuals.showWeapon(character: Model, visible: boolean)
 	local weapon = heldWeapon(character)
 	if not weapon then return end
 	weapon:SetAttribute("WeaponVisible", visible)
-	if weapon:GetAttribute("CatalogAssetId") == GearModels.laserCatalogId then
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		for _, side in laserSides do
-			local aim = humanoid and humanoid:FindFirstChild(side .. "LaserAim")
-			if aim and aim:IsA("IKControl") then aim.Enabled = visible end
-		end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	for _, side in sides do
+		local aim = humanoid and humanoid:FindFirstChild(side .. "WeaponAim")
+		if aim and aim:IsA("IKControl") then aim.Enabled = visible end
 	end
 	for _, part in weapon:GetChildren() do
 		if part:IsA("BasePart") then

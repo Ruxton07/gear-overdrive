@@ -38,7 +38,7 @@ local function hitPlayer(hit: RaycastResult?): Player?
 	return if model then Players:GetPlayerFromCharacter(model) else nil
 end
 
-export type Trace = { origin: Vector3, impact: Vector3, target: Player? }
+export type Trace = { origin: Vector3, impact: Vector3, target: Player?, hitDirection: Vector3? }
 
 function HitDetection.weaponTraces(character: Model, root: BasePart, move: Types.Move, aim: Vector3,
 	muzzles: { Vector3 }): { Trace }
@@ -52,7 +52,10 @@ function HitDetection.weaponTraces(character: Model, root: BasePart, move: Types
 		-- A barrel pushed through a wall cannot shoot from the far side of that wall.
 		local obstruction = workspace:Raycast(aimOrigin, muzzle - aimOrigin, params)
 		if obstruction then
-			table.insert(traces, { origin = obstruction.Position, impact = obstruction.Position, target = hitPlayer(obstruction) })
+			table.insert(traces, {
+				origin = obstruction.Position, impact = obstruction.Position, target = hitPlayer(obstruction),
+				hitDirection = (muzzle - aimOrigin).Unit,
+			})
 			continue
 		end
 		local towardAim = convergence - muzzle
@@ -60,7 +63,9 @@ function HitDetection.weaponTraces(character: Model, root: BasePart, move: Types
 		local muzzleRay = direction * move.range
 		local hit = workspace:Raycast(muzzle, muzzleRay, params)
 		local impact = if hit then hit.Position else muzzle + muzzleRay
-		table.insert(traces, { origin = muzzle, impact = impact, target = hitPlayer(hit) })
+		table.insert(traces, {
+			origin = muzzle, impact = impact, target = hitPlayer(hit), hitDirection = if hit then direction else nil,
+		})
 	end
 	return traces
 end

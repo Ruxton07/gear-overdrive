@@ -32,41 +32,52 @@ local function fade(part: Part, duration: number, size: Vector3?)
 	Debris:AddItem(part, duration + 0.05)
 end
 
-local function arrowShot(origin: Vector3, impact: Vector3)
+local function arrowShot(origin: Vector3, impact: Vector3, stickDirection: Vector3?)
 	local segment = impact - origin
 	local distance = segment.Magnitude
-	if distance <= 0.06 then return end
+	local hasFlight = distance > 0.06
+	local direction = if hasFlight then segment.Unit else stickDirection
+	if not direction then return end
 
-	local flightTime = math.clamp(distance / arrowVisual.speed, arrowVisual.minFlightTime, arrowVisual.maxFlightTime)
-	local direction = segment.Unit
-
-	local trace = effectPart(arrowVisual.traceColor)
-	trace.Name = "ArrowAirTrace"
-	trace.Material = Enum.Material.SmoothPlastic
-	trace.Transparency = arrowVisual.traceTransparency
-	trace.Size = Vector3.new(arrowVisual.traceWidth, arrowVisual.traceWidth, distance)
-	trace.CFrame = CFrame.lookAlong((origin + impact) / 2, direction)
-	fade(trace, flightTime + arrowVisual.fadeTime)
+	local flightTime = 0
+	if hasFlight then
+		flightTime = math.clamp(distance / arrowVisual.speed, arrowVisual.minFlightTime, arrowVisual.maxFlightTime)
+		local trace = effectPart(arrowVisual.traceColor)
+		trace.Name = "ArrowAirTrace"
+		trace.Material = Enum.Material.SmoothPlastic
+		trace.Transparency = arrowVisual.traceTransparency
+		trace.Size = Vector3.new(arrowVisual.traceWidth, arrowVisual.traceWidth, distance)
+		trace.CFrame = CFrame.lookAlong((origin + impact) / 2, direction)
+		fade(trace, flightTime + arrowVisual.fadeTime)
+	end
 
 	local arrow = GearModels.create("arrow", "OverdriveArrow")
 	arrow.Anchored = true
 	arrow.CastShadow = false
-	arrow.CFrame = CFrame.lookAlong(origin, direction)
+	local tipOffset = direction * (arrow.Size.Z / 2)
+	local endPosition = impact - tipOffset
+	if stickDirection then endPosition += direction * arrowVisual.embedDepth end
+	local endFrame = CFrame.lookAlong(endPosition, direction)
+	arrow.CFrame = if hasFlight then CFrame.lookAlong(origin - tipOffset, direction) else endFrame
 	local glow = Instance.new("PointLight")
 	glow.Color = arrowVisual.glowColor
-	glow.Range = 4
-	glow.Brightness = 0.6
+	glow.Range = arrowVisual.glowRange
+	glow.Brightness = arrowVisual.glowBrightness
 	glow.Parent = arrow
 	arrow.Parent = workspace
-	local endPosition = impact - direction * math.min(arrow.Size.Z / 2, distance * 0.5)
+
+	if stickDirection then Debris:AddItem(arrow, flightTime + arrowVisual.impactLifetime) end
+	if not hasFlight then return end
 	local travel = TweenService:Create(arrow, TweenInfo.new(flightTime, Enum.EasingStyle.Linear), {
-		CFrame = CFrame.lookAlong(endPosition, direction),
+		CFrame = endFrame,
 	})
-	travel.Completed:Once(function()
-		if arrow.Parent then fade(arrow, arrowVisual.fadeTime) end
-	end)
+	if not stickDirection then
+		travel.Completed:Once(function()
+			if arrow.Parent then fade(arrow, arrowVisual.fadeTime) end
+		end)
+		Debris:AddItem(arrow, flightTime + arrowVisual.fadeTime + 0.15)
+	end
 	travel:Play()
-	Debris:AddItem(arrow, flightTime + arrowVisual.fadeTime + 0.15)
 end
 
 local function laserImpact(frame: CFrame, color: Color3)
@@ -75,6 +86,7 @@ local function laserImpact(frame: CFrame, color: Color3)
 	cube.Name = "LaserImpactCube"
 	cube.Size = Vector3.one * laserImpactVisual.startSize
 	cube.CFrame = frame
+	cube.Transparency = laserImpactVisual.startTransparency
 
 	local crossed = cube:Clone()
 	crossed.CFrame = frame * CFrame.Angles(0, 0, math.pi / 4)
@@ -86,9 +98,9 @@ local function laserImpact(frame: CFrame, color: Color3)
 end
 
 function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vector3, color: Color3, range: number,
-	showImpact: boolean?)
+	showImpact: boolean?, stickDirection: Vector3?)
 	if style == "arrow" then
-		arrowShot(origin, impact)
+		arrowShot(origin, impact, stickDirection)
 		return
 	end
 	local body = effectPart(color)

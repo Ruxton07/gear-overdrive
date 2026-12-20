@@ -352,7 +352,7 @@ UserInputService.TextBoxFocused:Connect(cancelCharge)
 
 effects.OnClientEvent:Connect(function(effect: Types.Effect)
 	if effect.kind == "Attack" then
-		Effects.attack(effect.style, effect.origin, effect.impact, effect.color, effect.range, effect.showImpact)
+		Effects.attack(effect.style, effect.origin, effect.impact, effect.color, effect.range, effect.showImpact, effect.stickDirection)
 	elseif effect.kind == "Passive" then
 		Effects.passive(effect.character, effect.style, effect.duration, effect.color)
 	elseif effect.kind == "Hit" then

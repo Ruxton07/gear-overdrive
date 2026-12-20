@@ -1,5 +1,7 @@
 --!strict
 
+local arrowVisual = require(script.Parent.Config).arrowVisual
+
 type ModelName = "laser" | "bow" | "arrow"
 type Mesh = { meshId: number, textureId: number, size: Vector3, scale: Vector3, color: Color3 }
 
@@ -15,7 +17,7 @@ local models: { [ModelName]: Mesh } = {
 	},
 	arrow = {
 		meshId = 159721292, textureId = 159721355, size = Vector3.new(0.2, 0.2, 2),
-		scale = Vector3.one, color = Color3.fromRGB(27, 53, 42),
+		scale = Vector3.one, color = arrowVisual.glowColor,
 	},
 }
 
@@ -28,11 +30,13 @@ local GearModels = {
 
 function GearModels.create(modelName: ModelName, name: string): Part
 	local spec = models[modelName]
+	local isArrow = modelName == "arrow"
+	local scale = if isArrow then arrowVisual.modelScale else 1
 	local part = Instance.new("Part")
 	part.Name = name
-	part.Size = spec.size
+	part.Size = spec.size * scale
 	part.Color = spec.color
-	part.Material = Enum.Material.Plastic
+	part.Material = if isArrow then Enum.Material.Neon else Enum.Material.Plastic
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Massless = true
@@ -43,7 +47,7 @@ function GearModels.create(modelName: ModelName, name: string): Part
 	mesh.MeshType = Enum.MeshType.FileMesh
 	mesh.MeshId = "rbxassetid://" .. spec.meshId
 	mesh.TextureId = "rbxassetid://" .. spec.textureId
-	mesh.Scale = spec.scale
+	mesh.Scale = spec.scale * scale
 	mesh.Parent = part
 	return part
 end

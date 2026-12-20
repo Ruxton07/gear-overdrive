@@ -83,6 +83,7 @@ local function fireWeapon(player: Player, fighterId: Types.FighterId, fighter: T
 			kind = "Attack", style = if bow then "arrow" else "laser",
 			origin = trace.origin, impact = trace.impact, range = weapon.range,
 			color = weapon.color or fighter.accent, showImpact = if bow then nil else trace == burstTrace,
+			stickDirection = if bow then trace.hitDirection else nil,
 		})
 	end
 	for target, amount in damage do PlayerState.damage(target, player, fighterId, now, amount) end
