@@ -4,6 +4,7 @@ return {
 	defaultFighter = "Ben",
 	arena = {
 		name = "Sky Relay",
+		mode = "Free-for-all",
 		floor = 46,
 		fallDepth = 22,
 		spawnHeight = 4,
@@ -28,9 +29,16 @@ return {
 		passiveClearance = 0.12,
 	},
 	requestIntervals = {
-		Fire = 0.055, Passive = 0.10, Select = 0.10,
+		Fire = 0.055, Passive = 0.10, Select = 0.10, Upgrade = 0.25,
 		Ready = 0.10, BeginCharge = 0.10, CancelCharge = 0.10, Deploy = 0.30, Lobby = 0.30,
 	} :: { [string]: number },
+	economy = {
+		startingGold = 0,
+		goldPerKnockout = 50,
+		maxGold = 1_000_000,
+		startingLevel = 1,
+		upgradeCosts = { [2] = 100, [3] = 200, [4] = 300 },
+	},
 	profile = {
 		storeName = "GearOverdrivePlayer",
 		keyPrefix = "Player_",

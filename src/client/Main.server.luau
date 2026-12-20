@@ -9,6 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 if not player then return end
 local shared = script.Parent.Parent
+local Config = require(shared.Config)
+local Upgrades = require(shared.Upgrades)
 local Effects = require(script.Parent.Effects)
 local Facing = require(shared.Facing)
 local Interface = require(script.Parent.Interface)
@@ -49,6 +51,10 @@ local function count(key: string): number
 	return if type(value) == "number" then value else 0
 end
 
+local function level(): number
+	return math.max(Config.economy.startingLevel, count("Level_" .. fighterId))
+end
+
 local function moveAt(index: number): Types.Move?
 	return if index == 1 then fighter.weapon else fighter.abilities[index]
 end
@@ -73,7 +79,8 @@ local function render()
 	fighterId = if player:GetAttribute("Fighter") == "Beatrix" then "Beatrix" else "Ben"
 	fighter = Roster.fighters[fighterId]
 	local selectedSlot = readiedSlot()
-	local progression = count("KOs" .. fighterId)
+	local fighterLevel = level()
+	local gold = count("Gold")
 	local now = workspace:GetServerTimeNow()
 	local playing = phase == "Arena"
 	local returning = phase == "Returning"
@@ -107,19 +114,26 @@ local function render()
 		ui.openRoster.Visible = lobby
 		ui.deployCaption.Text = if lobby then "DEPLOY" elseif phase == "Deploying" then "DEPLOYING"
 			elseif phase == "Unavailable" then "REJOIN TO PLAY" else "LOADING PROFILE"
-		ui.status.Text = if phase == "Unavailable" then "Your profile could not be opened. Rejoin to try again." else ""
+		ui.status.Text = if phase == "Unavailable" then "Your profile could not be opened. Rejoin to try again."
+			elseif lobby then string.format("%d Gold per KO", Config.economy.goldPerKnockout) else ""
 		ui.heroName.Text = fighterId
-		ui.heroHealth.Text = tostring(fighter.health)
-		ui.heroSpeed.Text = tostring(fighter.speed)
+		ui.heroHealth.Text = string.format("Health: %g", fighter.health)
+		ui.heroSpeed.Text = string.format("Speed: %g", fighter.speed)
+		ui.heroLevel.Text = "Level " .. fighterLevel
 		ui.description.Text = fighter.description
-		ui.progress.Text = tostring(progression) .. " LIFETIME KOs"
+		ui.gold.Text = gold .. " Gold"
+		local price = Upgrades.cost(fighter, fighterLevel)
+		ui.upgrade.Text = if price then string.format("Upgrade\n%d Gold", price) else "Max level"
+		ui.upgrade.Active = lobby and price ~= nil
+		ui.upgrade.Selectable = ui.upgrade.Active
+		ui.upgrade.AutoButtonColor = ui.upgrade.Active
+		ui.upgrade.BackgroundColor3 = if price and gold >= price then Color3.fromRGB(25, 113, 93) else Color3.fromRGB(37, 66, 80)
 		ui.portraitEdge.Color = fighter.accent
 		for _, id in Roster.order do
 			local active = id == fighterId
 			local card = ui.cards[id]
 			card.badge.Text = if active then "SELECTED" else ""
-			card.edge.Color = if active then Roster.fighters[id].accent else ui.neutral
-			card.edge.Thickness = if active then 2 else 1
+			card.button.BackgroundColor3 = if active then Color3.new(1, 1, 1) else Color3.fromRGB(158, 187, 203)
 			ui.heroPreviews[id].Visible = active
 		end
 	end
@@ -138,24 +152,24 @@ local function render()
 	for i, tile in ui.slots do
 		local move = moveAt(i)
 		local entry = if i == 5 then fighter.passive else move
-		local goal = if move then move.kos or 0 else 0
-		local locked = entry == nil or progression < goal
+		local goal = if move then move.unlockLevel or Config.economy.startingLevel else Config.economy.startingLevel
+		local locked = entry == nil or fighterLevel < goal
 		local remaining = if entry then math.max(0, count("Ready_" .. entry.id) - now) else 0
 		local selected = (if infoOpen then infoSlot else selectedSlot) == i
 		local name = if entry then entry.name else "—"
 		if ui.surface.Visible then
 			ui.details[i].name.Text = name
-			ui.details[i].status.Text = if not entry then "LOCKED" elseif locked then "UNLOCK · " .. goal .. " KOs"
+			ui.details[i].status.Text = if not entry then "LOCKED" elseif locked then "Level " .. goal
 				elseif i == 1 then "GEAR" elseif i == 5 then "PASSIVE" else "ABILITY"
 			ui.details[i].status.TextColor3 = if locked then ui.lockedColor elseif i == 5 then ui.passiveColor else ui.availableColor
 		end
 		if ui.hud.Visible then
 			tile.key.Text = if gamepad then gamepadKeys[i] else keyLabels[i]
 			tile.name.Text = if entry then name else "?"
-			tile.status.Text = if not entry then "LOCKED" elseif locked then string.format("%d/%d KOs", progression, goal)
+			tile.status.Text = if not entry then "LOCKED" elseif locked then "Level " .. goal
 				elseif remaining > 0 then string.format("%.1fs", remaining)
 				elseif i == 5 then "PASSIVE" elseif selectedSlot == i then "READY" else ""
-			tile.edge.Color = if selected or i == 5 then fighter.accent else ui.neutral
+			tile.button.BackgroundColor3 = if selected then ui.selectedTile else ui.normalTile
 			tile.name.TextTransparency = if locked then 0.30 else 0
 		end
 	end
@@ -175,8 +189,8 @@ local function render()
 		else
 			ui.infoStats.Text = ""
 		end
-		local requirement = if move then move.kos or 0 else 0
-		if requirement > progression then ui.infoStats.Text ..= string.format("   /   UNLOCK AT %d KOs", requirement) end
+		local requirement = if move then move.unlockLevel else nil
+		if requirement and requirement > fighterLevel then ui.infoStats.Text ..= string.format("   /   LEVEL %d", requirement) end
 	end
 
 	local selectedMove = moveAt(selectedSlot)
@@ -219,7 +233,7 @@ local function pickSlot(index: number)
 		send({ action = "Passive" })
 	else
 		local move = moveAt(index)
-		if move and count("KOs" .. fighterId) >= (move.kos or 0) and readiedSlot() ~= index then
+		if move and level() >= (move.unlockLevel or Config.economy.startingLevel) and readiedSlot() ~= index then
 			cancelCharge()
 			send({ action = "Ready", move = move.id })
 		end
@@ -285,6 +299,13 @@ ui.openRoster.Activated:Connect(function()
 	rosterOpen = true
 	render()
 end)
+ui.upgrade.Activated:Connect(function()
+	if phase ~= "Lobby" then return end
+	local current = level()
+	if Upgrades.cost(fighter, current) then
+		send({ action = "Upgrade", fighter = fighterId, level = current })
+	end
+end)
 ui.homeButton.Activated:Connect(function()
 	rosterOpen = false
 	render()
@@ -309,7 +330,7 @@ effects.OnClientEvent:Connect(function(effect: Types.Effect)
 	end
 end)
 
-for _, attribute in { "OverdrivePhase", "Fighter", "KOs", "Falls", "KOsBen", "KOsBeatrix", "ReadyMove", "ChargeAt" } do
+for _, attribute in { "OverdrivePhase", "Fighter", "KOs", "Falls", "Gold", "Level_Ben", "Level_Beatrix", "ReadyMove", "ChargeAt" } do
 	player:GetAttributeChangedSignal(attribute):Connect(render)
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(render)

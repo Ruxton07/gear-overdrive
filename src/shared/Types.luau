@@ -12,7 +12,7 @@ export type Move = {
 	range: number,
 	width: number?,
 	cooldown: number,
-	kos: number?,
+	unlockLevel: number?,
 	charge: { duration: number, rays: number, spread: number, minimumPower: number }?,
 	color: Color3?,
 	paired: boolean?,
@@ -48,6 +48,7 @@ export type Fighter = {
 }
 export type Request =
 	{ action: "Select", fighter: FighterId }
+	| { action: "Upgrade", fighter: FighterId, level: number }
 	| { action: "Ready", move: string }
 	| { action: "Fire", aim: Vector3 }
 	| { action: "Deploy" | "Lobby" | "BeginCharge" | "CancelCharge" | "Passive" }

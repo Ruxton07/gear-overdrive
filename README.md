@@ -1,6 +1,6 @@
 # Gear Overdrive!
 
-A Roblox free-for-all on Sky Relay. The Home screen deploys the selected fighter or opens a separate character selection screen. The selected fighter’s preview, stats, and loadout appear alongside either screen. Both fighters start with an equipped weapon and a movement passive. Lifetime KOs unlock additional abilities for each fighter.
+A Roblox free-for-all on Sky Relay. The Home screen deploys the selected fighter or opens a separate character selection screen. The selected fighter’s preview, stats, and loadout appear alongside either screen. Both fighters start with an equipped weapon and a movement passive. Earn Gold for PvP knockouts and spend it in the lobby to upgrade the selected fighter. Upgrades unlock that fighter’s abilities.
 
 ## Studio and Rojo
 
@@ -22,21 +22,26 @@ The place supplies `ServerScriptService.ProfileService`. Rojo owns only the game
 
 Ben’s **Twin Lasers** deal 12.5 damage on a hit. For **Tri-Beam Bow**, ready slot 2, hold fire up to five seconds, then release. A full draw deals up to 40 damage per beam. Ben’s **Forward Roll** moves him forward and stops against solid cover. Beatrix’s passive is **Wingstep**, a short forward burst. Ben’s slots 3 and 4 are reserved.
 
+## Character upgrades
+
+Credited PvP KOs pay **50 Gold**. The wallet is shared across fighters, and each fighter begins at **Level 1**. A fighter’s next upgrade costs **100 Gold** for Level 2, **200 Gold** for Level 3, and **300 Gold** for Level 4, where available. Ben’s Level 2 unlocks Tri-Beam Bow. Beatrix unlocks Glass Talon, Spectral Coil, and Prism Wave across Levels 2, 3, and 4. Gold and fighter levels last for the current server session, including returns to the lobby.
+
 ## Architecture and saves
 
 - `src/server` owns request validation, player lifecycle, hits, charge timing, cooldowns, progression, replication, and ProfileService integration.
 - `src/client` owns input handling, camera, Home and character selection, combat HUD, move descriptions, and visual effects. The client sends intentions and aim direction.
 - `src/shared` holds network types, tuning, the roster, gear rig helpers, and the facing and movement simulation. `src/inputs` contains the Input Action System bindings.
 - Player attributes replicate UI state when it changes. One-shot effects use a separate RemoteEvent. The server resolves hits against server-simulated positions.
-- The ProfileService store is `GearOverdrivePlayer`. Version 1 saves lifetime KO counts by fighter ID. The loader upgrades version 0’s flat counters and refuses invalid or newer data. Match KOs, falls, readied moves, charge timers, and cooldowns are temporary. Studio uses ProfileService’s in-memory Mock store.
+- The ProfileService store is `GearOverdrivePlayer`. Version 1 saves lifetime KO counts by fighter ID. The loader upgrades version 0’s flat counters and refuses invalid or newer data. Gold, fighter levels, match KOs, falls, readied moves, charge timers, and cooldowns are temporary. Studio uses ProfileService’s in-memory Mock store.
 
 ## Playtest
 
 1. **Home and roster.** Start Studio Play. Open Select Character, switch from Ben to Beatrix, and check the preview, stats, and loadout alongside the menu. Return Home and deploy. Press M to return Home.
 2. **Camera.** While deployed, open Roblox Settings and lower Mouse Sensitivity. After closing Settings, move the mouse the same distance and confirm the camera turns less. Use E to open Move Info and check that the pointer becomes available to browse the hotbar.
-3. **Gear and abilities.** Deploy as Ben and check for the Twin Lasers Tool on spawn. Press E then 2 to read the bow description while it’s locked. Close Move Info and try slot 2 before earning two KOs. Reselect it after two KOs, hold fire until full draw, and release. Repeat with a short hold and compare damage. Slot 1 returns to the weapon. Ben’s slots 3 and 4 stay locked.
+3. **Gear and abilities.** Deploy as Ben and check for the Twin Lasers Tool on spawn. Press E then 2 to read the bow description while it’s locked. Close Move Info and try slot 2 at Level 1. Earn 100 Gold, return to Home, and buy Ben’s Level 2 upgrade. Redeploy and ready slot 2, then hold fire until full draw and release. Repeat with a short hold and compare damage. Slot 1 returns to the weapon. Ben’s slots 3 and 4 stay locked.
 4. **Passives.** Press F as Ben in a clear lane and again facing solid cover. The roll travels forward in the clear and stops at cover. Try F on Beatrix and check that Wingstep has its own cooldown. F browses the passive description while Move Info is open.
-5. **PvP and rejected requests.** Use **Server & Clients** with two players. A Twin Lasers hit takes 12.5 HP and leaves the victim free to move. Cover blocks shots. A KO awards the attacker one KO and the victim one fall. The victim returns to Home automatically after the knockout message. Try firing during a cooldown, starting a charge with the weapon selected, releasing the bow without charging, changing fighter in the arena, sending non-unit aim, or attempting to deploy during the knockout message. Check that rejected attacks do not damage anyone or spend an attack cooldown.
-6. **Live save.** In a controlled published test environment, earn an unlock and rejoin. The fighter should retain it while the match counters reset. This check requires live DataStore access.
+5. **Upgrades.** Try to upgrade at zero Gold and while deployed. Check that Gold and level stay unchanged. Earn Gold, buy Ben’s upgrade, and verify that Beatrix stays at Level 1. Upgrade Beatrix and verify that each purchase only unlocks the corresponding ability.
+6. **PvP and rejected requests.** Use **Server & Clients** with two players. A Twin Lasers hit takes 12.5 HP and leaves the victim free to move. Cover blocks shots. A KO awards the attacker one KO and 50 Gold, and the victim receives one fall. The victim returns to Home automatically after the knockout message. Try firing during a cooldown, starting a charge with the weapon selected, releasing the bow without charging, changing fighter in the arena, sending non-unit aim, or attempting to deploy during the knockout message. Check that rejected attacks do not damage anyone or spend an attack cooldown.
+7. **Live save.** In a controlled published test environment, earn a KO and buy an upgrade, then rejoin. The lifetime KO count remains in ProfileService while Gold and levels reset. This check requires live DataStore access.
 
 Both fighters use Roblox Marketplace outfits. Gear models and hit effects are prototypes.

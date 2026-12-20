@@ -8,7 +8,6 @@ local Config = require(shared.Config)
 local Interface = {}
 local background = Color3.fromRGB(16, 23, 35)
 local panel = Color3.fromRGB(26, 37, 53)
-local borderColor = Color3.fromRGB(65, 82, 105)
 local ink = Color3.fromRGB(241, 246, 252)
 local muted = Color3.fromRGB(177, 194, 214)
 local saffron = Color3.fromRGB(255, 181, 87)
@@ -96,27 +95,13 @@ local function gradient(object: GuiObject, top: Color3, bottom: Color3): UIGradi
 	return effect
 end
 
-local function skyText(text: TextLabel): TextLabel
-	text.TextStrokeColor3 = lobbyShadow
-	text.TextStrokeTransparency = 0.30
-	return text
-end
-
 local function menuButton(parent: GuiObject, name: string, value: string, x: number, y: number,
 	width: number, height: number, accent: Color3, arrow: string): (TextButton, TextLabel)
 	local control = button(parent, name, "", x, y, width, height, Color3.new(1, 1, 1))
 	control.AutoButtonColor = false
 	round(control, 16)
-	gradient(control, Color3.fromRGB(119, 153, 170), Color3.fromRGB(34, 56, 83))
-	local rim = outline(control, accent)
-	rim.Transparency = 0.22
-	rim.Thickness = 1.5
-
-	local face = box(control, "Inset", 4, 4, width - 8, height - 8, Color3.new(1, 1, 1))
-	round(face, 12)
-	gradient(face, Color3.fromRGB(38, 69, 88), Color3.fromRGB(15, 31, 56))
-
-	local caption = label(control, "Label", value, 17, 0, width - 70, height, 17, accent, heavy)
+	gradient(control, Color3.fromRGB(47, 82, 111), Color3.fromRGB(20, 37, 64))
+	local caption = label(control, "Label", value, 17, 0, width - 70, height, 20, accent, heavy)
 	local badge = box(control, "Arrow", width - height + 10, 9, height - 18, height - 18, accent)
 	round(badge, 9)
 	local symbol = label(badge, "Icon", arrow, 0, 0, height - 18, height - 18, 23, lobbyShadow, heavy)
@@ -124,8 +109,7 @@ local function menuButton(parent: GuiObject, name: string, value: string, x: num
 
 	local function highlight(hovered: boolean)
 		local on = hovered and control.Active
-		rim.Transparency = if on then 0 else 0.22
-		face.BackgroundColor3 = if on then Color3.fromRGB(181, 237, 255) else Color3.new(1, 1, 1)
+		control.BackgroundColor3 = if on then Color3.fromRGB(179, 225, 255) else Color3.new(1, 1, 1)
 	end
 	control.MouseEnter:Connect(function() highlight(true) end)
 	control.MouseLeave:Connect(function() highlight(false) end)
@@ -184,183 +168,187 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 
 	local home = box(lobby, "Home", 0, 0, 505, 530, background)
 	home.BackgroundTransparency = 1
-	skyText(label(home, "Mode", string.upper(Config.arena.name) .. "  /  FREE-FOR-ALL", 0, 106, 490, 20, 14, cloud, mono))
-	local title = skyText(label(home, "Title", "GEAR\nOVERDRIVE!", 0, 135, 505, 138, 59, ink, heavy))
+	label(home, "Map", string.upper(Config.arena.name), 0, 77, 490, 40, 33, ink, heavy)
+	label(home, "Mode", string.upper(Config.arena.mode), 0, 121, 490, 30, 21, cloud, heavy)
+	local title = label(home, "Title", "GEAR\nOVERDRIVE!", 0, 161, 505, 137, 59, ink, heavy)
 	title.LineHeight = 0.9
-	local deploy, deployCaption = menuButton(home, "Deploy", "DEPLOY", 0, 294, 297, 64, mint, "›")
+	local deploy, deployCaption = menuButton(home, "Deploy", "DEPLOY", 0, 321, 297, 64, mint, "›")
 	deploy.Activated:Connect(function() send({ action = "Deploy" }) end)
-	local openRoster = menuButton(home, "OpenRoster", "SELECT CHARACTER", 0, 372, 297, 51, cloud, "›")
-	local status = skyText(label(home, "Status", "", 0, 433, 367, 48, 14, ink))
+	local openRoster = menuButton(home, "OpenRoster", "SELECT CHARACTER", 0, 399, 297, 51, cloud, "›")
+	local status = label(home, "Status", "", 0, 459, 367, 43, 17, ink, Enum.Font.GothamBold)
 	status.TextWrapped = true
 
 	local roster = box(lobby, "CharacterSelection", 0, 0, 504, 530, background)
 	roster.BackgroundTransparency = 1
 	roster.Visible = false
-	local homeButton = menuButton(roster, "Back", "HOME", 0, 409, 145, 43, cloud, "‹")
-	skyText(label(roster, "Title", "Select character", 0, 98, 480, 53, 39, ink, heavy))
-	local cards: { [string]: { edge: UIStroke, badge: TextLabel } } = {}
+	local homeButton = menuButton(roster, "Back", "HOME", 0, 439, 145, 43, cloud, "‹")
+	label(roster, "MapAndMode", Config.arena.name .. "   /   " .. Config.arena.mode, 0, 66, 480, 28, 23, cloud, heavy)
+	label(roster, "Title", "Select character", 0, 106, 480, 53, 39, ink, heavy)
+	local cards: { [string]: { button: TextButton, badge: TextLabel } } = {}
 	for i, id in Roster.order do
 		local fighter = Roster.fighters[id]
-		local card = button(roster, id, "", (i - 1) * 185, 168, 171, 218, Color3.new(1, 1, 1))
+		local card = button(roster, id, "", (i - 1) * 185, 180, 171, 228, Color3.new(1, 1, 1))
 		card.AutoButtonColor = false
 		round(card, 14)
-		local edge = outline(card, cloud)
-		local tint = gradient(card, Color3.fromRGB(61, 103, 130), Color3.fromRGB(23, 45, 72))
-		tint.Transparency = NumberSequence.new(0.28, 0.08)
+		local tint = gradient(card, Color3.fromRGB(69, 119, 149), Color3.fromRGB(22, 49, 82))
+		tint.Transparency = NumberSequence.new(0.16, 0.04)
 		preview(card, id, 1, 10, 169, 157)
-		skyText(label(card, "Name", id, 14, 164, 143, 27, 20, ink, heavy))
-		local badge = label(card, "Selection", "", 14, 192, 143, 15, 11, fighter.accent, mono)
+		label(card, "Name", id, 14, 164, 143, 29, 23, ink, heavy)
+		local badge = label(card, "Selection", "", 14, 195, 143, 23, 15, fighter.accent, Enum.Font.GothamBold)
 		card.Activated:Connect(function() send({ action = "Select", fighter = id }) end)
-		cards[id] = { edge = edge, badge = badge }
+		cards[id] = { button = card, badge = badge }
 	end
 
 	local profile = box(lobby, "SelectedCharacter", 535, 0, 395, 530, background)
 	profile.BackgroundTransparency = 1
-	local heroName = skyText(label(profile, "Name", "", 0, 28, 160, 43, 32, ink, heavy))
-	skyText(label(profile, "HealthLabel", "HEALTH", 0, 90, 153, 17, 12, ink, mono))
-	local heroHealth = skyText(label(profile, "Health", "", 0, 104, 160, 38, 30, mint, heavy))
-	skyText(label(profile, "SpeedLabel", "SPEED", 0, 157, 153, 17, 12, ink, mono))
-	local heroSpeed = skyText(label(profile, "Speed", "", 0, 171, 160, 38, 30, lemon, heavy))
+	local heroName = label(profile, "Name", "", 0, 7, 164, 44, 34, ink, heavy)
+	local heroHealth = label(profile, "Health", "", 0, 63, 164, 32, 22, mint, heavy)
+	local heroSpeed = label(profile, "Speed", "", 0, 109, 164, 32, 22, lemon, heavy)
+	local heroLevel = label(profile, "Level", "", 0, 148, 164, 33, 25, cloud, heavy)
+	local upgrade = button(profile, "Upgrade", "", 0, 187, 154, 54, Color3.fromRGB(33, 91, 86), ink)
+	upgrade.TextSize = 17
+	round(upgrade, 9)
+	local upgradeEdge = outline(upgrade, mint)
+	upgradeEdge.Thickness = 2
 
-	local portrait = box(profile, "Portrait", 161, 2, 233, 221, background)
+	local portrait = box(profile, "Portrait", 167, 2, 227, 239, background)
 	portrait.BackgroundTransparency = 1
 	round(portrait, 16)
 	local portraitEdge = outline(portrait, cloud)
 	portraitEdge.Thickness = 2
-	portraitEdge.Transparency = 0.18
 	local heroPreviews: { [string]: ViewportFrame } = {}
 	for _, id in Roster.order do
-		heroPreviews[id] = preview(portrait, id, 0, 1, 233, 218)
+		heroPreviews[id] = preview(portrait, id, 0, 1, 227, 235)
 	end
-	local description = skyText(label(profile, "Description", "", 0, 242, 394, 64, 15, ink))
+	local description = label(profile, "Description", "", 0, 257, 394, 68, 17, ink, Enum.Font.GothamBold)
 	description.TextWrapped = true
 	description.TextYAlignment = Enum.TextYAlignment.Top
 
-	skyText(label(profile, "Loadout", "LOADOUT", 0, 322, 121, 20, 13, cloud, mono))
-	local progress = skyText(label(profile, "Progress", "", 221, 322, 173, 20, 12, lemon, mono))
-	progress.TextXAlignment = Enum.TextXAlignment.Right
+	label(profile, "Loadout", "LOADOUT", 0, 335, 121, 26, 18, cloud, heavy)
+	local gold = label(profile, "Gold", "", 180, 332, 214, 31, 23, lemon, heavy)
+	gold.TextXAlignment = Enum.TextXAlignment.Right
 	local details: { { name: TextLabel, status: TextLabel } } = {}
 	for index = 1, 5 do
-		local row = box(profile, "Slot" .. index, 0, 351 + (index - 1) * 31, 394, 28, panel)
+		local row = box(profile, "Slot" .. index, 0, 368 + (index - 1) * 32, 394, 30, panel)
 		row.BackgroundTransparency = 1
-		skyText(label(row, "Key", if index == 5 then "F" else tostring(index), 0, 0, 24, 28, 14, cloud, mono))
-		local state = skyText(label(row, "Unlock", "", 236, 0, 158, 28, 12, cloud, Enum.Font.GothamBold))
+		label(row, "Key", if index == 5 then "F" else tostring(index), 0, 0, 24, 30, 17, cloud, heavy)
+		local state = label(row, "Unlock", "", 232, 0, 162, 30, 17, cloud, Enum.Font.GothamBold)
 		state.TextXAlignment = Enum.TextXAlignment.Right
-		details[index] = { name = skyText(label(row, "Move", "", 30, 0, 206, 28, 16, ink, heavy)), status = state }
+		details[index] = { name = label(row, "Move", "", 31, 0, 199, 30, 18, ink, heavy), status = state }
 	end
 
 	local hud = frame(screen, "CombatHUD", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), background)
 	hud.BackgroundTransparency = 1
 	hud.Visible = false
-	local top = frame(hud, "Scoreboard", UDim2.new(0.5, 0, 0, 13), UDim2.fromOffset(226, 53), background)
+	local top = frame(hud, "Scoreboard", UDim2.new(0.5, 0, 0, 13), UDim2.fromOffset(244, 62), background)
 	top.AnchorPoint = Vector2.new(0.5, 0)
 	top.BackgroundTransparency = 0.09
-	outline(top, borderColor)
-	local scoreTitle = label(top, "Arena", string.upper(Config.arena.name), 0, 4, 226, 22, 15, saffron, heavy)
+	round(top, 11)
+	local scoreTitle = label(top, "Arena", string.upper(Config.arena.name), 0, 4, 244, 27, 21, saffron, heavy)
 	scoreTitle.TextXAlignment = Enum.TextXAlignment.Center
-	local score = label(top, "Score", "", 0, 26, 226, 20, 12, muted, mono)
+	local score = label(top, "Score", "", 0, 32, 244, 24, 16, ink, Enum.Font.GothamBold)
 	score.TextXAlignment = Enum.TextXAlignment.Center
 
-	local field = frame(hud, "Loadout", UDim2.new(0.5, 0, 1, -21), UDim2.fromOffset(538, 146), background)
+	local field = frame(hud, "Loadout", UDim2.new(0.5, 0, 1, -21), UDim2.fromOffset(538, 161), background)
 	field.AnchorPoint = Vector2.new(0.5, 1)
 	field.BackgroundTransparency = 1
 	local hudScale = scale(field)
-	local health = box(field, "Health", 92, 83, 354, 33, background)
-	outline(health, borderColor)
+	local health = box(field, "Health", 92, 94, 354, 33, background)
+	round(health, 8)
 	local fill = box(health, "Fill", 0, 0, 354, 3, saffron)
-	local healthText = label(health, "Value", "", 10, 4, 334, 26, 15, ink, heavy)
-	local slots: { { button: TextButton, key: TextLabel, name: TextLabel, status: TextLabel, edge: UIStroke } } = {}
+	local healthText = label(health, "Value", "", 10, 4, 334, 26, 17, ink, heavy)
+	local slots: { { button: TextButton, key: TextLabel, name: TextLabel, status: TextLabel } } = {}
 	for index = 1, 5 do
 		local tile = button(field, if index == 5 then "Passive" else "Slot" .. index, "",
-			(index - 1) * 109, 0, 102, 72, background)
-		local key = label(tile, "Key", "", 8, 5, 86, 16, 13, saffron, mono)
+			(index - 1) * 109, 0, 102, 83, background)
+		round(tile, 10)
+		local key = label(tile, "Key", "", 8, 4, 86, 20, 15, saffron, heavy)
 		slots[index] = {
 			button = tile, key = key,
-			name = label(tile, "Move", "", 8, 24, 86, 24, 12, ink, heavy),
-			status = label(tile, "State", "", 8, 52, 86, 14, 10, muted, mono),
-			edge = outline(tile, borderColor),
+			name = label(tile, "Move", "", 8, 24, 86, 36, 15, ink, heavy),
+			status = label(tile, "State", "", 8, 60, 86, 20, 13, ink, Enum.Font.GothamBold),
 		}
 		slots[index].name.TextWrapped = true
 	end
 
-	local infoButton = button(field, "InfoButton", "E  /  MOVE INFO", 180, 121, 178, 25, background)
-	infoButton.TextSize = 11
-	outline(infoButton, borderColor)
+	local infoButton = button(field, "InfoButton", "E  /  MOVE INFO", 180, 134, 178, 27, background)
+	infoButton.TextSize = 15
+	round(infoButton, 8)
 	local info = box(field, "MoveInfo", 0, -163, 538, 148, background)
 	info.BackgroundTransparency = 0.05
-	outline(info, borderColor)
+	round(info, 11)
 	info.Visible = false
 	local infoHeading = label(info, "Title", "", 16, 10, 506, 29, 21, ink, heavy)
-	local infoDescription = label(info, "Description", "", 16, 47, 506, 55, 15, ink)
+	local infoDescription = label(info, "Description", "", 16, 47, 506, 55, 17, ink, Enum.Font.GothamBold)
 	infoDescription.TextWrapped = true
 	infoDescription.TextYAlignment = Enum.TextYAlignment.Top
-	local infoStats = label(info, "Stats", "", 16, 111, 506, 24, 12, saffron, mono)
+	local infoStats = label(info, "Stats", "", 16, 106, 506, 27, 15, saffron, Enum.Font.GothamBold)
+
+	infoStats.TextWrapped = true
 
 	local charge = box(field, "Charge", 91, -43, 356, 32, background)
-	outline(charge, borderColor)
+	round(charge, 8)
 	local chargeFill = box(charge, "Fill", 0, 29, 356, 3, saffron)
-	local chargeText = label(charge, "Status", "", 9, 0, 338, 28, 12, ink, mono)
+	local chargeText = label(charge, "Status", "", 9, 0, 338, 28, 15, ink, Enum.Font.GothamBold)
 	chargeText.TextXAlignment = Enum.TextXAlignment.Center
 	charge.Visible = false
 
 	local reticle = frame(hud, "Reticle", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(2, 2), ink)
 	reticle.AnchorPoint = Vector2.new(0.5, 0.5)
-	local pieces = {
-		box(reticle, "Top", 0, -11, 2, 7, ink),
-		box(reticle, "Bottom", 0, 6, 2, 7, ink),
-		box(reticle, "Left", -11, 0, 7, 2, ink),
-		box(reticle, "Right", 6, 0, 7, 2, ink),
-	}
-	for _, piece in pieces do outline(piece, background) end
-	outline(reticle, background)
+	box(reticle, "Top", 0, -11, 2, 7, ink)
+	box(reticle, "Bottom", 0, 6, 2, 7, ink)
+	box(reticle, "Left", -11, 0, 7, 2, ink)
+	box(reticle, "Right", 6, 0, 7, 2, ink)
 
 	local fire = button(hud, "Fire", "FIRE", 0, 0, 86, 56, panel)
 	fire.AnchorPoint = Vector2.new(1, 1)
 	fire.Position = UDim2.new(1, -21, 1, -146)
 	fire.Visible = false
-	outline(fire, borderColor)
+	round(fire, 10)
 	local leave = button(hud, "Lobby", "M  /  LOBBY", 0, 0, 129, 34, background)
 	leave.AnchorPoint = Vector2.new(1, 0)
 	leave.Position = UDim2.new(1, -16, 0, 17)
-	outline(leave, borderColor)
+	round(leave, 9)
 	leave.Activated:Connect(function() send({ action = "Lobby" }) end)
 
 	local death = frame(hud, "Death", UDim2.fromScale(0.5, 0.46), UDim2.fromOffset(310, 93), background)
 	death.AnchorPoint = Vector2.new(0.5, 0.5)
 	death.BackgroundTransparency = 0.17
 	round(death, 17)
-	outline(death, cloud)
 	local deathTitle = label(death, "Title", "KNOCKED OUT", 14, 14, 282, 30, 23, ink, heavy)
 	deathTitle.TextXAlignment = Enum.TextXAlignment.Center
-	local deathStatus = label(death, "Status", "Returning to lobby…", 14, 49, 282, 24, 14, cloud)
+	local deathStatus = label(death, "Status", "Returning to lobby…", 14, 49, 282, 24, 17, cloud, Enum.Font.GothamBold)
 	deathStatus.TextXAlignment = Enum.TextXAlignment.Center
 
-	local toast = label(screen, "Notice", "", 0, 0, 430, 33, 15, saffron, heavy)
+	local toast = label(screen, "Notice", "", 0, 0, 430, 37, 17, ink, heavy)
 	toast.AnchorPoint = Vector2.new(0.5, 0)
 	toast.Position = UDim2.new(0.5, 0, 0, 80)
 	toast.TextXAlignment = Enum.TextXAlignment.Center
-	toast.TextStrokeTransparency = 0.23
+	toast.BackgroundColor3 = background
+	toast.BackgroundTransparency = 0.22
+	round(toast, 9)
 	toast.Visible = false
 
 	return {
 		screen = screen, surface = surface, home = home, roster = roster, cards = cards, status = status,
-		heroName = heroName, heroHealth = heroHealth, heroSpeed = heroSpeed, heroPreviews = heroPreviews,
+		heroName = heroName, heroHealth = heroHealth, heroSpeed = heroSpeed, heroLevel = heroLevel, heroPreviews = heroPreviews,
 		portraitEdge = portraitEdge, deployCaption = deployCaption,
-		description = description, progress = progress, details = details, deploy = deploy,
+		description = description, gold = gold, upgrade = upgrade, details = details, deploy = deploy,
 		openRoster = openRoster, homeButton = homeButton, hud = hud, slots = slots, fill = fill,
 		healthText = healthText, score = score, reticle = reticle, fire = fire, leave = leave,
 		info = info, infoButton = infoButton, infoHeading = infoHeading, infoDescription = infoDescription,
 		infoStats = infoStats, charge = charge, chargeFill = chargeFill, chargeText = chargeText,
-		death = death, field = field, toast = toast, neutral = borderColor, accent = saffron,
+		death = death, field = field, toast = toast, accent = saffron,
+		selectedTile = Color3.fromRGB(43, 72, 93), normalTile = background,
 		availableColor = cloud, lockedColor = coral, passiveColor = mint,
 		resize = function(size: Vector2, touch: boolean)
 			local stacked = size.X / math.max(1, size.Y) < 1
 			if stacked then
-				lobby.Size = UDim2.fromOffset(408, 936)
-				home.Position = UDim2.fromOffset(12, -74)
-				roster.Position = UDim2.fromOffset(12, -50)
-				profile.Position = UDim2.fromOffset(7, 406)
-				lobbyScale.Scale = math.min(1, (size.X - 24) / 408, (size.Y - 36) / 936)
+				lobby.Size = UDim2.fromOffset(408, 963)
+				home.Position = UDim2.fromOffset(12, -65)
+				roster.Position = UDim2.fromOffset(12, -49)
+				profile.Position = UDim2.fromOffset(7, 433)
+				lobbyScale.Scale = math.min(1, (size.X - 24) / 408, (size.Y - 36) / 963)
 				title.TextSize = 47
 			else
 				lobby.Size = UDim2.fromOffset(930, 530)

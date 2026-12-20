@@ -78,11 +78,12 @@ function PlayerState.add(player: Player)
 	local loaded = Profiles.open(player, function()
 		if states[player.UserId] ~= state then return end
 		setPhase(player, state, "Unavailable")
+		Progression.remove(player)
 		clearCharacter(player, state)
 	end)
 	if states[player.UserId] ~= state then return end
 	if loaded and Profiles.isActive(player) then
-		Progression.sync(player)
+		Progression.start(player)
 		setPhase(player, state, "Lobby")
 	else
 		setPhase(player, state, "Unavailable")
@@ -93,6 +94,7 @@ function PlayerState.remove(player: Player)
 	local state = states[player.UserId]
 	states[player.UserId] = nil
 	if state then clearCharacter(player, state) end
+	Progression.remove(player)
 	Profiles.close(player)
 end
 
@@ -101,6 +103,12 @@ function PlayerState.select(player: Player, fighter: Types.FighterId)
 	if not state or state.phase ~= "Lobby" then return end
 	state.fighter = fighter
 	Replication.set(player, "Fighter", fighter)
+end
+
+function PlayerState.upgrade(player: Player, fighter: Types.FighterId, level: number)
+	local state = states[player.UserId]
+	if not state or state.phase ~= "Lobby" or state.fighter ~= fighter then return end
+	Progression.upgrade(player, fighter, level)
 end
 
 function PlayerState.lobby(player: Player)

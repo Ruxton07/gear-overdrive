@@ -43,6 +43,12 @@ request.OnServerEvent:Connect(function(player: Player, payload: unknown)
 	if action == "Select" then
 		local fighter = payload.fighter
 		if fighter == "Ben" or fighter == "Beatrix" then PlayerState.select(player, fighter) end
+	elseif action == "Upgrade" then
+		local fighter = payload.fighter
+		local level = payload.level
+		if (fighter == "Ben" or fighter == "Beatrix") and type(level) == "number" then
+			PlayerState.upgrade(player, fighter, level)
+		end
 	elseif action == "Ready" then
 		if type(payload.move) == "string" and PlayerState.readyMove(player, payload.move) then
 			Combat.cancelCharge(player)

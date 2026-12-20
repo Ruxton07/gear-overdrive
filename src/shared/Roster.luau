@@ -20,7 +20,7 @@ local fighters: { [string]: Types.Fighter } = {
 		},
 		abilities = {
 			[2] = {
-				id = "laserBow", name = "Tri-Beam Bow", kind = "ray", damage = 40, range = 130, cooldown = 2.5, kos = 2,
+				id = "laserBow", name = "Tri-Beam Bow", kind = "ray", damage = 40, range = 130, cooldown = 2.5, unlockLevel = 2,
 				description = "Hold fire to draw the bow, then release a fan of three green laser shots. A longer draw increases each shot’s damage.",
 				charge = { duration = 5, rays = 3, spread = math.rad(2), minimumPower = 0.15 }, color = laserGreen,
 			},
@@ -45,15 +45,15 @@ local fighters: { [string]: Types.Fighter } = {
 		},
 		abilities = {
 			[2] = {
-				id = "talon", name = "Glass Talon", kind = "arc", damage = 25, range = 12, cooldown = 0.95, kos = 2,
+				id = "talon", name = "Glass Talon", kind = "arc", damage = 25, range = 12, cooldown = 0.95, unlockLevel = 2,
 				description = "Sweep a short arc of crystal shards across nearby opponents in front of you.",
 			},
 			[3] = {
-				id = "coil", name = "Spectral Coil", kind = "rail", damage = 34, range = 145, width = 2.8, cooldown = 2.2, kos = 5,
+				id = "coil", name = "Spectral Coil", kind = "rail", damage = 34, range = 145, width = 2.8, cooldown = 2.2, unlockLevel = 3,
 				description = "Launch a narrow, long-range beam that can strike several opponents in a line.",
 			},
 			[4] = {
-				id = "prism", name = "Prism Wave", kind = "rail", damage = 29, range = 55, width = 5, cooldown = 7,
+				id = "prism", name = "Prism Wave", kind = "rail", damage = 29, range = 55, width = 5, cooldown = 7, unlockLevel = 4,
 				description = "Send a broad crystal wave through opponents in front of you. Walls stop the wave.",
 			},
 		},
