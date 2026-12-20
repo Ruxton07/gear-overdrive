@@ -12,7 +12,8 @@ The place supplies `ServerScriptService.ProfileService`. Rojo owns only the game
 
 | Action | Mouse and keyboard | Gamepad | Touch |
 | --- | --- | --- | --- |
-| Aim | Move the captured mouse | Right stick | Drag the camera |
+| Aim | Move the captured mouse. With shift lock off, aim with the cursor and rotate with right drag. | Right stick | Drag the camera |
+| Toggle shift lock | Ctrl | — | — |
 | Ready the gear weapon | 1 | D-pad left | Slot 1 |
 | Ready an ability | 2–4 | D-pad up/right/down | Ability tile |
 | Use the readied weapon or ability | Left click | RT | Fire |
@@ -37,7 +38,7 @@ Credited PvP KOs pay **50 Gold**. The wallet is shared across fighters, and each
 ## Playtest
 
 1. **Home and roster.** Start Studio Play. Open Select Character, switch from Ben to Beatrix, and check the preview, stats, and loadout alongside the menu. Return Home and deploy. Press M to return Home.
-2. **Camera.** While deployed, open Roblox Settings and lower Mouse Sensitivity. After closing Settings, move the mouse the same distance and confirm the camera turns less. Use E to open Move Info and check that the pointer becomes available to browse the hotbar.
+2. **Camera.** While deployed, open Roblox Settings and lower Mouse Sensitivity. After closing Settings, move the mouse the same distance and confirm the camera turns less. Press Ctrl to release the cursor and use the standard Roblox camera. Press it again to restore the shoulder camera. Use E to open Move Info and browse the hotbar.
 3. **Gear and abilities.** Deploy as Ben and check for the Twin Lasers Tool on spawn. Press E then 2 to read the bow description while it’s locked. Close Move Info and try slot 2 at Level 1. Earn 100 Gold, return to Home, and buy Ben’s Level 2 upgrade. Redeploy and ready slot 2, then hold fire until full draw and release. Repeat with a short hold and compare damage. Slot 1 returns to the weapon. Ben’s slots 3 and 4 stay locked.
 4. **Passives.** Press F as Ben in a clear lane and again facing solid cover. The roll travels forward in the clear and stops at cover. Try F on Beatrix and check that Wingstep has its own cooldown. F browses the passive description while Move Info is open.
 5. **Upgrades.** Try to upgrade at zero Gold and while deployed. Check that Gold and level stay unchanged. Earn Gold, buy Ben’s upgrade, and verify that Beatrix stays at Level 1. Upgrade Beatrix and verify that each purchase only unlocks the corresponding ability.

@@ -50,6 +50,7 @@ export type Request =
 	{ action: "Select", fighter: FighterId }
 	| { action: "Upgrade", fighter: FighterId, level: number }
 	| { action: "Ready", move: string }
+	| { action: "ShiftLock", enabled: boolean }
 	| { action: "Fire", aim: Vector3 }
 	| { action: "Deploy" | "Lobby" | "BeginCharge" | "CancelCharge" | "Passive" }
 

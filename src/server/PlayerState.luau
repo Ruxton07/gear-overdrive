@@ -16,6 +16,7 @@ type Hit = { attacker: Player, fighter: Types.FighterId, time: number }
 export type State = {
 	fighter: Types.FighterId,
 	phase: Types.Phase,
+	shiftLocked: boolean,
 	move: Types.Move,
 	knockouts: number,
 	falls: number,
@@ -67,11 +68,12 @@ function PlayerState.add(player: Player)
 	if states[player.UserId] then return end
 	local fighter = Config.defaultFighter :: Types.FighterId
 	local state: State = {
-		fighter = fighter, phase = "Loading", move = Roster.fighters[fighter].weapon,
+		fighter = fighter, phase = "Loading", move = Roster.fighters[fighter].weapon, shiftLocked = true,
 		knockouts = 0, falls = 0, protectedUntil = 0,
 	}
 	states[player.UserId] = state
 	Replication.set(player, "Fighter", fighter)
+	player:SetAttribute("ShiftLocked", state.shiftLocked)
 	Replication.set(player, "KOs", 0)
 	Replication.set(player, "Falls", 0)
 	setPhase(player, state, "Loading")
@@ -150,7 +152,7 @@ function PlayerState.deploy(player: Player, resetCooldowns: (Player) -> ())
 	humanoid.MaxHealth = fighter.health
 	humanoid.Health = fighter.health
 	humanoid.WalkSpeed = fighter.speed
-	humanoid.AutoRotate = false
+	character:SetAttribute("OverdriveShiftLocked", state.shiftLocked)
 	humanoid.DisplayName = state.fighter
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	Avatar.disableAccessoryCollisions(character)
@@ -190,6 +192,17 @@ function PlayerState.deploy(player: Player, resetCooldowns: (Player) -> ())
 	end)
 
 	setPhase(player, state, "Arena")
+end
+
+function PlayerState.setShiftLock(player: Player, enabled: boolean)
+	local state = states[player.UserId]
+	if not state or state.phase ~= "Arena" or state.shiftLocked == enabled then return end
+	local character = HitDetection.body(player)
+	if not character then return end
+
+	state.shiftLocked = enabled
+	character:SetAttribute("OverdriveShiftLocked", enabled)
+	player:SetAttribute("ShiftLocked", enabled)
 end
 
 function PlayerState.readyMove(player: Player, moveId: string): boolean

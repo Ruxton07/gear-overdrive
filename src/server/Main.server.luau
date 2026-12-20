@@ -49,6 +49,8 @@ request.OnServerEvent:Connect(function(player: Player, payload: unknown)
 		if (fighter == "Ben" or fighter == "Beatrix") and type(level) == "number" then
 			PlayerState.upgrade(player, fighter, level)
 		end
+	elseif action == "ShiftLock" then
+		if type(payload.enabled) == "boolean" then PlayerState.setShiftLock(player, payload.enabled) end
 	elseif action == "Ready" then
 		if type(payload.move) == "string" and PlayerState.readyMove(player, payload.move) then
 			Combat.cancelCharge(player)

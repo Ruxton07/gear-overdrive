@@ -25,15 +25,15 @@ local function send(payload: Types.Request)
 end
 
 local controls = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("Combat") :: InputContext
-local look = controls:WaitForChild("Look") :: InputAction
-local setCamera = Shoulder.start(player, look)
+local setCamera = Shoulder.start(player)
 Facing.start()
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
 
-local ui = Interface.build(player:WaitForChild("PlayerGui") :: PlayerGui, send)
+local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
+local ui = Interface.build(playerGui, send)
 local phase = ""
 local fighterId: Types.FighterId = "Ben"
 local fighter = Roster.fighters[fighterId]
@@ -53,6 +53,21 @@ end
 
 local function level(): number
 	return math.max(Config.economy.startingLevel, count("Level_" .. fighterId))
+end
+
+local function freeCursor(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		and player:GetAttribute("ShiftLocked") == false
+end
+
+local function pointerOverControl(): boolean
+	if not freeCursor() then return false end
+	local mouse = UserInputService:GetMouseLocation()
+	for _, object in playerGui:GetGuiObjectsAtPosition(mouse.X, mouse.Y) do
+		local button = if object:IsA("GuiButton") then object else object:FindFirstAncestorWhichIsA("GuiButton")
+		if button and button:IsDescendantOf(ui.hud) and button.Active then return true end
+	end
+	return false
 end
 
 local function moveAt(index: number): Types.Move?
@@ -96,7 +111,9 @@ local function render()
 	ui.infoButton.Visible = playing
 	ui.infoButton.Text = (if touch then "" elseif gamepad then "X  /  " else "E  /  ")
 		.. (if infoOpen then "CLOSE INFO" else "MOVE INFO")
-	ui.reticle.Visible = playing and not infoOpen
+	ui.reticle.Visible = playing and not infoOpen and not freeCursor()
+	ui.lockHint.Visible = playing and not touch and not gamepad
+	ui.lockHint.Text = if freeCursor() then "CTRL  /  LOCK CAMERA" else "CTRL  /  UNLOCK CAMERA"
 	ui.fire.Visible = playing and touch and not infoOpen
 	ui.leave.Visible = playing
 	ui.leave.Text = if touch then "LOBBY" elseif gamepad then "Y  /  LOBBY" else "M  /  LOBBY"
@@ -128,13 +145,13 @@ local function render()
 		ui.upgrade.Active = lobby and price ~= nil
 		ui.upgrade.Selectable = ui.upgrade.Active
 		ui.upgrade.AutoButtonColor = ui.upgrade.Active
-		ui.upgrade.BackgroundColor3 = if price and gold >= price then Color3.fromRGB(25, 113, 93) else Color3.fromRGB(37, 66, 80)
+		ui.upgrade.BackgroundColor3 = Interface.shade(ui.upgradeColor, if price and gold >= price then 0.44 else 0.31)
 		ui.portraitEdge.Color = fighter.accent
 		for _, id in Roster.order do
 			local active = id == fighterId
 			local card = ui.cards[id]
 			card.badge.Text = if active then "SELECTED" else ""
-			card.button.BackgroundColor3 = if active then Color3.new(1, 1, 1) else Color3.fromRGB(158, 187, 203)
+			card.button.BackgroundColor3 = if active then Color3.new(1, 1, 1) else Color3.new(0.72, 0.72, 0.72)
 			ui.heroPreviews[id].Visible = active
 		end
 	end
@@ -170,8 +187,11 @@ local function render()
 			tile.status.Text = if not entry then "LOCKED" elseif locked then "Level " .. goal
 				elseif remaining > 0 then string.format("%.1fs", remaining)
 				elseif i == 5 then "PASSIVE" elseif selectedSlot == i then "READY" else ""
-			tile.button.BackgroundColor3 = if selected then ui.selectedTile else ui.normalTile
-			tile.name.TextTransparency = if locked then 0.30 else 0
+			local tint = if locked then ui.lockedColor elseif i == 5 then ui.passiveColor
+				elseif selected then fighter.accent:Lerp(ui.availableColor, 0.15) else ui.availableColor
+			tile.button.BackgroundColor3 = Interface.shade(tint, if selected then 0.48 else 0.30)
+			tile.name.TextColor3 = tint
+			tile.status.TextColor3 = tint
 		end
 	end
 
@@ -242,12 +262,12 @@ local function pickSlot(index: number)
 end
 
 local function fireAim()
-	local aim = Shoulder.aim(player)
+	local aim = Shoulder.aim(player, freeCursor())
 	if aim then send({ action = "Fire", aim = aim }) else send({ action = "CancelCharge" }) end
 end
 
 local function firePressed()
-	if not available() or infoOpen then return end
+	if not available() or infoOpen or pointerOverControl() then return end
 	local move = moveAt(readiedSlot())
 	if move and move.charge then
 		charging = true
@@ -259,7 +279,7 @@ end
 
 local function fireReleased()
 	if not charging then return end
-	if not available() or infoOpen then
+	if not available() or infoOpen or pointerOverControl() then
 		cancelCharge()
 		return
 	end
@@ -282,6 +302,11 @@ bind("Passive", function() pickSlot(5) end, ui.slots[5].button)
 local primary = bind("Fire", firePressed, ui.fire)
 primary.Released:Connect(fireReleased)
 bind("Info", toggleInfo)
+bind("ShiftLock", function()
+	if not available() or UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then return end
+	cancelCharge()
+	send({ action = "ShiftLock", enabled = freeCursor() })
+end)
 bind("Lobby", function()
 	if available() then
 		cancelCharge()
@@ -292,7 +317,7 @@ ui.infoButton.Activated:Connect(toggleInfo)
 -- Mouse clicks in the info overlay let players browse without firing.
 for index, tile in ui.slots do
 	tile.button.Activated:Connect(function(input)
-		if infoOpen and input.UserInputType == Enum.UserInputType.MouseButton1 then pickSlot(index) end
+		if (infoOpen or freeCursor()) and input.UserInputType == Enum.UserInputType.MouseButton1 then pickSlot(index) end
 	end)
 end
 ui.openRoster.Activated:Connect(function()
@@ -331,7 +356,7 @@ effects.OnClientEvent:Connect(function(effect: Types.Effect)
 	end
 end)
 
-for _, attribute in { "OverdrivePhase", "Fighter", "KOs", "Falls", "Gold", "Level_Ben", "Level_Beatrix", "ReadyMove", "ChargeAt" } do
+for _, attribute in { "OverdrivePhase", "Fighter", "KOs", "Falls", "Gold", "Level_Ben", "Level_Beatrix", "ReadyMove", "ChargeAt", "ShiftLocked" } do
 	player:GetAttributeChangedSignal(attribute):Connect(render)
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(render)

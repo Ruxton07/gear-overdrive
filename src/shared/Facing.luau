@@ -17,6 +17,10 @@ function Facing.start()
 			if not character or not character:GetAttribute("OverdriveFighter") or not root or not root:IsA("BasePart")
 				or not humanoid or humanoid.Health <= 0 then continue end
 			if localPlayer and RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None then continue end
+			local shiftLocked = character:GetAttribute("OverdriveShiftLocked") ~= false
+			local autoRotate = not shiftLocked
+			if humanoid.AutoRotate ~= autoRotate then humanoid.AutoRotate = autoRotate end
+
 			local passiveEnds = root:GetAttribute("PassiveEnds")
 			local heading = root:GetAttribute("PassiveHeading")
 			local speed = root:GetAttribute("PassiveSpeed")
@@ -36,6 +40,7 @@ function Facing.start()
 				end
 				continue
 			end
+			if not shiftLocked then continue end
 			local look = player:GetCameraState().CFrame.LookVector
 			local flat = Vector3.new(look.X, 0, look.Z)
 			if flat.Magnitude > Config.combat.minPlanarAim then

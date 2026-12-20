@@ -29,7 +29,7 @@ return {
 		passiveClearance = 0.12,
 	},
 	requestIntervals = {
-		Fire = 0.055, Passive = 0.10, Select = 0.10, Upgrade = 0.25,
+		Fire = 0.055, Passive = 0.10, Select = 0.10, ShiftLock = 0.10, Upgrade = 0.25,
 		Ready = 0.10, BeginCharge = 0.10, CancelCharge = 0.10, Deploy = 0.30, Lobby = 0.30,
 	} :: { [string]: number },
 	economy = {
@@ -47,7 +47,7 @@ return {
 	},
 	camera = {
 		offset = Vector3.new(1.65, 0.6, 0),
-		mouseSensitivity = 0.0018,
+		radiansPerMousePixel = 0.0008,
 		minPitch = -1.15,
 		maxPitch = 0.95,
 		focusHeight = 1.2,

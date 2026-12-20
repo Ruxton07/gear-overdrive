@@ -181,13 +181,19 @@
     </Item>
     <Item class="InputAction">
       <Properties>
-        <string name="Name">Look</string>
-        <token name="Type">2</token>
+        <string name="Name">ShiftLock</string>
+        <token name="Type">0</token>
       </Properties>
       <Item class="InputBinding">
         <Properties>
-          <string name="Name">Mouse</string>
-          <token name="KeyCode">1048</token>
+          <string name="Name">LeftControl</string>
+          <token name="KeyCode">306</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">RightControl</string>
+          <token name="KeyCode">305</token>
         </Properties>
       </Item>
     </Item>

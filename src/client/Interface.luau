@@ -20,6 +20,12 @@ local heavy = Enum.Font.GothamBlack
 local normal = Enum.Font.GothamMedium
 local mono = Enum.Font.RobotoMono
 
+function Interface.shade(color: Color3, brightness: number): Color3
+	local hue, saturation = color:ToHSV()
+	if saturation < 0.025 then return Color3.fromHSV(hue, 0, brightness) end
+	return Color3.fromHSV(hue, math.clamp(saturation + 0.17, 0, 1), brightness)
+end
+
 local function frame(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3): Frame
 	local object = Instance.new("Frame")
 	object.Name = name
@@ -100,7 +106,7 @@ local function menuButton(parent: GuiObject, name: string, value: string, x: num
 	local control = button(parent, name, "", x, y, width, height, Color3.new(1, 1, 1))
 	control.AutoButtonColor = false
 	round(control, 16)
-	gradient(control, Color3.fromRGB(47, 82, 111), Color3.fromRGB(20, 37, 64))
+	gradient(control, Interface.shade(accent, 0.56), Interface.shade(accent, 0.35))
 	local caption = label(control, "Label", value, 17, 0, width - 70, height, 20, accent, heavy)
 	local badge = box(control, "Arrow", width - height + 10, 9, height - 18, height - 18, accent)
 	round(badge, 9)
@@ -109,8 +115,9 @@ local function menuButton(parent: GuiObject, name: string, value: string, x: num
 
 	local function highlight(hovered: boolean)
 		local on = hovered and control.Active
-		control.BackgroundColor3 = if on then Color3.fromRGB(179, 225, 255) else Color3.new(1, 1, 1)
+		control.BackgroundColor3 = if on then Color3.new(1, 1, 1) else Color3.new(0.87, 0.87, 0.87)
 	end
+	highlight(false)
 	control.MouseEnter:Connect(function() highlight(true) end)
 	control.MouseLeave:Connect(function() highlight(false) end)
 	control.SelectionGained:Connect(function() highlight(true) end)
@@ -190,10 +197,10 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		local card = button(roster, id, "", (i - 1) * 185, 180, 171, 228, Color3.new(1, 1, 1))
 		card.AutoButtonColor = false
 		round(card, 14)
-		local tint = gradient(card, Color3.fromRGB(69, 119, 149), Color3.fromRGB(22, 49, 82))
+		local tint = gradient(card, Interface.shade(fighter.accent, 0.49), Interface.shade(fighter.accent, 0.29))
 		tint.Transparency = NumberSequence.new(0.16, 0.04)
 		preview(card, id, 1, 10, 169, 157)
-		label(card, "Name", id, 14, 164, 143, 29, 23, ink, heavy)
+		label(card, "Name", id, 14, 164, 143, 29, 23, fighter.accent:Lerp(ink, 0.25), heavy)
 		local badge = label(card, "Selection", "", 14, 195, 143, 23, 15, fighter.accent, Enum.Font.GothamBold)
 		card.Activated:Connect(function() send({ action = "Select", fighter = id }) end)
 		cards[id] = { button = card, badge = badge }
@@ -205,7 +212,7 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local heroHealth = label(profile, "Health", "", 0, 63, 164, 32, 22, mint, heavy)
 	local heroSpeed = label(profile, "Speed", "", 0, 109, 164, 32, 22, lemon, heavy)
 	local heroLevel = label(profile, "Level", "", 0, 148, 164, 33, 25, cloud, heavy)
-	local upgrade = button(profile, "Upgrade", "", 0, 187, 154, 54, Color3.fromRGB(33, 91, 86), ink)
+	local upgrade = button(profile, "Upgrade", "", 0, 187, 154, 54, Interface.shade(mint, 0.36), mint)
 	upgrade.TextSize = 17
 	round(upgrade, 9)
 	local upgradeEdge = outline(upgrade, mint)
@@ -258,8 +265,9 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local health = box(field, "Health", 94, 119, 270, 32, Color3.fromRGB(23, 55, 35))
 	health.ClipsDescendants = true
 	local fill = box(health, "Fill", 0, 0, 270, 32, Color3.fromRGB(13, 139, 44))
-	local healthName = label(health, "Fighter", "", 11, 0, 159, 32, 16, white, heavy)
-	local healthValue = label(health, "Value", "", 169, 0, 90, 32, 16, white, heavy)
+	local healthyText = Color3.fromRGB(231, 255, 236)
+	local healthName = label(health, "Fighter", "", 11, 0, 159, 32, 16, healthyText, heavy)
+	local healthValue = label(health, "Value", "", 169, 0, 90, 32, 16, healthyText, heavy)
 	healthValue.TextXAlignment = Enum.TextXAlignment.Right
 
 	local slots: { { button: TextButton, key: TextLabel, name: TextLabel, status: TextLabel } } = {}
@@ -316,6 +324,10 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	leave.Position = UDim2.new(1, -16, 0, 17)
 	leave.BackgroundTransparency = 1
 	leave.Activated:Connect(function() send({ action = "Lobby" }) end)
+	local lockHint = label(hud, "ShiftLockHint", "", 0, 0, 186, 23, 13, white, Enum.Font.GothamBold)
+	lockHint.AnchorPoint = Vector2.new(1, 0)
+	lockHint.Position = UDim2.new(1, -22, 0, 51)
+	lockHint.TextXAlignment = Enum.TextXAlignment.Right
 
 	local death = frame(hud, "Death", UDim2.fromScale(0.5, 0.46), UDim2.fromOffset(310, 93), background)
 	death.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -325,11 +337,11 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local deathStatus = label(death, "Status", "Returning to lobby…", 14, 49, 282, 24, 17, cloud, Enum.Font.GothamBold)
 	deathStatus.TextXAlignment = Enum.TextXAlignment.Center
 
-	local toast = label(screen, "Notice", "", 0, 0, 430, 37, 17, ink, heavy)
+	local toast = label(screen, "Notice", "", 0, 0, 430, 37, 17, white, heavy)
 	toast.AnchorPoint = Vector2.new(0.5, 0)
 	toast.Position = UDim2.new(0.5, 0, 0, 80)
 	toast.TextXAlignment = Enum.TextXAlignment.Center
-	toast.BackgroundColor3 = background
+	toast.BackgroundColor3 = Interface.shade(white, 0.18)
 	toast.BackgroundTransparency = 0.22
 	round(toast, 9)
 	toast.Visible = false
@@ -341,10 +353,11 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		description = description, gold = gold, upgrade = upgrade, details = details, deploy = deploy,
 		openRoster = openRoster, homeButton = homeButton, hud = hud, slots = slots, fill = fill,
 		healthName = healthName, healthValue = healthValue, score = score, reticle = reticle, fire = fire, leave = leave,
+		lockHint = lockHint,
 		info = info, infoButton = infoButton, infoHeading = infoHeading, infoDescription = infoDescription,
 		infoStats = infoStats, charge = charge, chargeFill = chargeFill, chargeText = chargeText,
 		death = death, field = field, toast = toast, accent = saffron,
-		selectedTile = Color3.fromRGB(43, 72, 93), normalTile = background,
+		upgradeColor = mint,
 		availableColor = cloud, lockedColor = coral, passiveColor = mint,
 		resize = function(size: Vector2, touch: boolean)
 			local stacked = size.X / math.max(1, size.Y) < 1
