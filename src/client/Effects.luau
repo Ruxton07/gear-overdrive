@@ -85,7 +85,8 @@ local function laserImpact(frame: CFrame, color: Color3)
 	fade(crossed, laserImpactVisual.fadeTime, expanded)
 end
 
-function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vector3, color: Color3, range: number)
+function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vector3, color: Color3, range: number,
+	showImpact: boolean?)
 	if style == "arrow" then
 		arrowShot(origin, impact)
 		return
@@ -108,8 +109,10 @@ function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vecto
 		body:Destroy()
 	end
 	if style == "laser" then
-		local frame = if distance > 0.06 then CFrame.lookAlong(impact, segment.Unit) else CFrame.new(impact)
-		laserImpact(frame, color)
+		if showImpact ~= false then
+			local frame = if distance > 0.06 then CFrame.lookAlong(impact, segment.Unit) else CFrame.new(impact)
+			laserImpact(frame, color)
+		end
 		return
 	end
 	local flash = effectPart(color)

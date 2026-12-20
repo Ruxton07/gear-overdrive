@@ -64,6 +64,14 @@ local function fireWeapon(player: Player, fighterId: Types.FighterId, fighter: T
 	if #traces == 0 then return false end
 
 	local bow = fighter.weaponModel == "litBow"
+	-- The closest contact gets the burst when the beams end at different points.
+	local burstTrace = traces[1]
+	for _, trace in traces do
+		if (trace.impact - trace.origin).Magnitude < (burstTrace.impact - burstTrace.origin).Magnitude then
+			burstTrace = trace
+		end
+	end
+
 	local damagePerTrace = if bow then weapon.damage else weapon.damage / 2
 	local damage: { [Player]: number } = {}
 	for _, trace in traces do
@@ -74,7 +82,7 @@ local function fireWeapon(player: Player, fighterId: Types.FighterId, fighter: T
 		Replication.broadcast({
 			kind = "Attack", style = if bow then "arrow" else "laser",
 			origin = trace.origin, impact = trace.impact, range = weapon.range,
-			color = weapon.color or fighter.accent,
+			color = weapon.color or fighter.accent, showImpact = if bow then nil else trace == burstTrace,
 		})
 	end
 	for target, amount in damage do PlayerState.damage(target, player, fighterId, now, amount) end
