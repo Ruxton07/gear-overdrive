@@ -1,0 +1,6 @@
+.DS_Store
+*.rbxl
+*.rbxl.lock
+*.rbxlx
+*.rbxlx.lock
+sourcemap.json

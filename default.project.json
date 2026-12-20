@@ -1,0 +1,43 @@
+{
+  "name": "Gear Overdrive!",
+  "servePlaceIds": [
+    104543149368227
+  ],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "Overdrive": {
+        "$path": "src/shared",
+        "Client": {
+          "$path": "src/client"
+        },
+        "Request": {
+          "$className": "RemoteEvent"
+        },
+        "Effects": {
+          "$className": "RemoteEvent"
+        },
+        "FighterPreviews": {
+          "$className": "Folder"
+        }
+      },
+      "Inputs": {
+        "$path": "src/inputs"
+      }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "Overdrive": {
+        "$path": "src/server"
+      }
+    },
+    "Workspace": {
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "AuthorityMode": "Server",
+        "StreamingEnabled": true
+      }
+    }
+  }
+}

@@ -1,0 +1,154 @@
+<roblox version="4">
+  <Item class="InputContext">
+    <Properties>
+      <string name="Name">Combat</string>
+      <bool name="Enabled">false</bool>
+      <bool name="Sink">true</bool>
+    </Properties>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Fire</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Mouse</string>
+          <token name="KeyCode">1026</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1006</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Touch</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Gear1</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Keyboard</string>
+          <token name="KeyCode">49</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1012</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Touch</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Gear2</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Keyboard</string>
+          <token name="KeyCode">50</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1014</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Touch</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Gear3</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Keyboard</string>
+          <token name="KeyCode">51</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1013</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Touch</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Ability</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Keyboard</string>
+          <token name="KeyCode">102</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1005</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Touch</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Lobby</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Keyboard</string>
+          <token name="KeyCode">109</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1001</token>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Look</string>
+        <token name="Type">2</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Mouse</string>
+          <token name="KeyCode">1048</token>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
