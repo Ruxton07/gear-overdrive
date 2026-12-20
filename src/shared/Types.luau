@@ -3,7 +3,7 @@
 export type FighterId = "Ben" | "Beatrix"
 export type Phase = "Loading" | "Lobby" | "Deploying" | "Arena" | "Returning" | "Unavailable"
 export type MoveKind = "ray" | "arc" | "rail" | "pulse"
-export type AttackStyle = MoveKind | "arrow"
+export type AttackStyle = MoveKind | "arrow" | "laser"
 export type Move = {
 	id: string,
 	name: string,

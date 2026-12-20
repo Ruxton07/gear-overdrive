@@ -4,9 +4,11 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local shared = script.Parent.Parent
+local Config = require(shared.Config)
 local GearModels = require(shared.GearModels)
 local Types = require(shared.Types)
-local arrowVisual = require(shared.Config).arrowVisual
+local arrowVisual = Config.arrowVisual
+local laserImpactVisual = Config.laserImpactVisual
 
 local Effects = {}
 
@@ -67,13 +69,29 @@ local function arrowShot(origin: Vector3, impact: Vector3)
 	Debris:AddItem(arrow, flightTime + arrowVisual.fadeTime + 0.15)
 end
 
+local function laserImpact(frame: CFrame, color: Color3)
+	local cube = effectPart(color)
+	cube.Name = "LaserImpactCube"
+	cube.Size = Vector3.one * laserImpactVisual.startSize
+	cube.CFrame = frame
+
+	local crossed = cube:Clone()
+	crossed.CFrame = frame * CFrame.Angles(0, 0, math.pi / 4)
+	crossed.Color = color:Lerp(Color3.new(1, 1, 1), laserImpactVisual.highlightBlend)
+
+	local expanded = Vector3.one * laserImpactVisual.endSize
+	fade(cube, laserImpactVisual.fadeTime, expanded)
+	fade(crossed, laserImpactVisual.fadeTime, expanded)
+end
+
 function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vector3, color: Color3, range: number)
 	if style == "arrow" then
 		arrowShot(origin, impact)
 		return
 	end
 	local body = effectPart(color)
-	local distance = (impact - origin).Magnitude
+	local segment = impact - origin
+	local distance = segment.Magnitude
 	if style == "pulse" then
 		body.Shape = Enum.PartType.Ball
 		body.Size = Vector3.one
@@ -84,9 +102,14 @@ function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vecto
 		local width = if style == "rail" then 0.65 elseif style == "arc" then 1.1 else 0.16
 		body.Size = Vector3.new(width, width, distance)
 		body.CFrame = CFrame.lookAt((origin + impact) / 2, impact)
-		fade(body, if style == "ray" then 0.15 else 0.29)
+		fade(body, if style == "ray" or style == "laser" then 0.15 else 0.29)
 	else
 		body:Destroy()
+	end
+	if style == "laser" then
+		local frame = if distance > 0.06 then CFrame.lookAlong(impact, segment.Unit) else CFrame.new(impact)
+		laserImpact(frame, color)
+		return
 	end
 	local flash = effectPart(color)
 	flash.Shape = Enum.PartType.Ball

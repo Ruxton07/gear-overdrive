@@ -72,7 +72,7 @@ local function fireWeapon(player: Player, fighterId: Types.FighterId, fighter: T
 			damage[target] = (damage[target] or 0) + damagePerTrace
 		end
 		Replication.broadcast({
-			kind = "Attack", style = if bow then "arrow" else "ray",
+			kind = "Attack", style = if bow then "arrow" else "laser",
 			origin = trace.origin, impact = trace.impact, range = weapon.range,
 			color = weapon.color or fighter.accent,
 		})

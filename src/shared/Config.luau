@@ -38,6 +38,12 @@ return {
 		traceColor = Color3.fromRGB(184, 190, 197),
 		glowColor = Color3.fromRGB(186, 230, 219),
 	},
+	laserImpactVisual = {
+		startSize = 0.3,
+		endSize = 1.25,
+		fadeTime = 0.24,
+		highlightBlend = 0.32,
+	},
 	requestIntervals = {
 		Fire = 0.055, Passive = 0.10, Select = 0.10, ShiftLock = 0.10, Upgrade = 0.25,
 		Ready = 0.10, BeginCharge = 0.10, CancelCharge = 0.10, Deploy = 0.30, Lobby = 0.30,
