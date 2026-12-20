@@ -240,56 +240,62 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local hud = frame(screen, "CombatHUD", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), background)
 	hud.BackgroundTransparency = 1
 	hud.Visible = false
-	local top = frame(hud, "Scoreboard", UDim2.new(0.5, 0, 0, 13), UDim2.fromOffset(244, 62), background)
+	local top = frame(hud, "Scoreboard", UDim2.new(0.5, 0, 0, 15), UDim2.fromOffset(244, 62), background)
 	top.AnchorPoint = Vector2.new(0.5, 0)
-	top.BackgroundTransparency = 0.09
-	round(top, 11)
-	local scoreTitle = label(top, "Arena", string.upper(Config.arena.name), 0, 4, 244, 27, 21, saffron, heavy)
+	top.BackgroundTransparency = 1
+	local white = Color3.new(1, 1, 1)
+	local scoreTitle = label(top, "Arena", string.upper(Config.arena.name), 0, 4, 244, 29, 24, white, heavy)
 	scoreTitle.TextXAlignment = Enum.TextXAlignment.Center
-	local score = label(top, "Score", "", 0, 32, 244, 24, 16, ink, Enum.Font.GothamBold)
+	local score = label(top, "Score", "", 0, 35, 244, 23, 15, white, Enum.Font.GothamBold)
 	score.TextXAlignment = Enum.TextXAlignment.Center
 
-	local field = frame(hud, "Loadout", UDim2.new(0.5, 0, 1, -21), UDim2.fromOffset(538, 161), background)
+	local hudWidth = 458
+	local field = frame(hud, "Loadout", UDim2.new(0.5, 0, 1, -21), UDim2.fromOffset(hudWidth, 177), background)
 	field.AnchorPoint = Vector2.new(0.5, 1)
 	field.BackgroundTransparency = 1
 	local hudScale = scale(field)
-	local health = box(field, "Health", 92, 94, 354, 33, background)
-	round(health, 8)
-	local fill = box(health, "Fill", 0, 0, 354, 3, saffron)
-	local healthText = label(health, "Value", "", 10, 4, 334, 26, 17, ink, heavy)
+
+	local health = box(field, "Health", 94, 119, 270, 32, Color3.fromRGB(23, 55, 35))
+	health.ClipsDescendants = true
+	local fill = box(health, "Fill", 0, 0, 270, 32, Color3.fromRGB(13, 139, 44))
+	local healthName = label(health, "Fighter", "", 11, 0, 159, 32, 16, white, heavy)
+	local healthValue = label(health, "Value", "", 169, 0, 90, 32, 16, white, heavy)
+	healthValue.TextXAlignment = Enum.TextXAlignment.Right
+
 	local slots: { { button: TextButton, key: TextLabel, name: TextLabel, status: TextLabel } } = {}
 	for index = 1, 5 do
+		local x = (index - 1) * 96
 		local tile = button(field, if index == 5 then "Passive" else "Slot" .. index, "",
-			(index - 1) * 109, 0, 102, 83, background)
-		round(tile, 10)
-		local key = label(tile, "Key", "", 8, 4, 86, 20, 15, saffron, heavy)
-		slots[index] = {
-			button = tile, key = key,
-			name = label(tile, "Move", "", 8, 24, 86, 36, 15, ink, heavy),
-			status = label(tile, "State", "", 8, 60, 86, 20, 13, ink, Enum.Font.GothamBold),
-		}
-		slots[index].name.TextWrapped = true
+			x, 30, 74, 74, background)
+		tile.BackgroundTransparency = 0.15
+		tile.AutoButtonColor = false
+		local key = label(field, "Key" .. index, "", x, 0, 74, 23, 19, white, heavy)
+		key.TextXAlignment = Enum.TextXAlignment.Center
+		local name = label(tile, "Move", "", 5, 8, 64, 39, 14, white, heavy)
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		name.TextWrapped = true
+		local status = label(tile, "State", "", 4, 51, 66, 18, 11, ink, Enum.Font.GothamBold)
+		status.TextXAlignment = Enum.TextXAlignment.Center
+		slots[index] = { button = tile, key = key, name = name, status = status }
 	end
 
-	local infoButton = button(field, "InfoButton", "E  /  MOVE INFO", 180, 134, 178, 27, background)
-	infoButton.TextSize = 15
-	round(infoButton, 8)
-	local info = box(field, "MoveInfo", 0, -163, 538, 148, background)
-	info.BackgroundTransparency = 0.05
-	round(info, 11)
+	local infoButton = button(field, "InfoButton", "E  /  MOVE INFO", 140, 154, 178, 23, background, white)
+	infoButton.TextSize = 13
+	infoButton.BackgroundTransparency = 1
+	local info = box(field, "MoveInfo", 0, -143, hudWidth, 130, background)
+	info.BackgroundTransparency = 1
 	info.Visible = false
-	local infoHeading = label(info, "Title", "", 16, 10, 506, 29, 21, ink, heavy)
-	local infoDescription = label(info, "Description", "", 16, 47, 506, 55, 17, ink, Enum.Font.GothamBold)
+	local infoHeading = label(info, "Title", "", 4, 0, 450, 28, 20, white, heavy)
+	local infoDescription = label(info, "Description", "", 4, 31, 450, 61, 15, white, Enum.Font.GothamBold)
 	infoDescription.TextWrapped = true
 	infoDescription.TextYAlignment = Enum.TextYAlignment.Top
-	local infoStats = label(info, "Stats", "", 16, 106, 506, 27, 15, saffron, Enum.Font.GothamBold)
-
+	local infoStats = label(info, "Stats", "", 4, 92, 450, 34, 13, white, Enum.Font.GothamBold)
 	infoStats.TextWrapped = true
 
-	local charge = box(field, "Charge", 91, -43, 356, 32, background)
-	round(charge, 8)
+	local charge = box(field, "Charge", 51, -43, 356, 32, background)
+	charge.BackgroundTransparency = 1
 	local chargeFill = box(charge, "Fill", 0, 29, 356, 3, saffron)
-	local chargeText = label(charge, "Status", "", 9, 0, 338, 28, 15, ink, Enum.Font.GothamBold)
+	local chargeText = label(charge, "Status", "", 9, 0, 338, 28, 15, white, Enum.Font.GothamBold)
 	chargeText.TextXAlignment = Enum.TextXAlignment.Center
 	charge.Visible = false
 
@@ -300,21 +306,20 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	box(reticle, "Left", -11, 0, 7, 2, ink)
 	box(reticle, "Right", 6, 0, 7, 2, ink)
 
-	local fire = button(hud, "Fire", "FIRE", 0, 0, 86, 56, panel)
+	local fire = button(hud, "Fire", "FIRE", 0, 0, 86, 56, background, white)
 	fire.AnchorPoint = Vector2.new(1, 1)
 	fire.Position = UDim2.new(1, -21, 1, -146)
 	fire.Visible = false
-	round(fire, 10)
-	local leave = button(hud, "Lobby", "M  /  LOBBY", 0, 0, 129, 34, background)
+	fire.BackgroundTransparency = 1
+	local leave = button(hud, "Lobby", "M  /  LOBBY", 0, 0, 129, 34, background, white)
 	leave.AnchorPoint = Vector2.new(1, 0)
 	leave.Position = UDim2.new(1, -16, 0, 17)
-	round(leave, 9)
+	leave.BackgroundTransparency = 1
 	leave.Activated:Connect(function() send({ action = "Lobby" }) end)
 
 	local death = frame(hud, "Death", UDim2.fromScale(0.5, 0.46), UDim2.fromOffset(310, 93), background)
 	death.AnchorPoint = Vector2.new(0.5, 0.5)
-	death.BackgroundTransparency = 0.17
-	round(death, 17)
+	death.BackgroundTransparency = 1
 	local deathTitle = label(death, "Title", "KNOCKED OUT", 14, 14, 282, 30, 23, ink, heavy)
 	deathTitle.TextXAlignment = Enum.TextXAlignment.Center
 	local deathStatus = label(death, "Status", "Returning to lobby…", 14, 49, 282, 24, 17, cloud, Enum.Font.GothamBold)
@@ -335,7 +340,7 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		portraitEdge = portraitEdge, deployCaption = deployCaption,
 		description = description, gold = gold, upgrade = upgrade, details = details, deploy = deploy,
 		openRoster = openRoster, homeButton = homeButton, hud = hud, slots = slots, fill = fill,
-		healthText = healthText, score = score, reticle = reticle, fire = fire, leave = leave,
+		healthName = healthName, healthValue = healthValue, score = score, reticle = reticle, fire = fire, leave = leave,
 		info = info, infoButton = infoButton, infoHeading = infoHeading, infoDescription = infoDescription,
 		infoStats = infoStats, charge = charge, chargeFill = chargeFill, chargeText = chargeText,
 		death = death, field = field, toast = toast, accent = saffron,
@@ -358,7 +363,8 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 				lobbyScale.Scale = math.min(1, (size.X - 56) / 930, (size.Y - 72) / 530)
 				title.TextSize = 59
 			end
-			hudScale.Scale = math.clamp((size.X - (if touch and not stacked then 124 else 24)) / 538, 0.38, 1)
+			local availableWidth = size.X - (if touch and not stacked then 124 else 24)
+			hudScale.Scale = math.clamp(availableWidth / hudWidth * 0.9, 0.38, 0.9)
 			field.Position = UDim2.new(0.5, 0, 1, if touch then -12 else -21)
 		end,
 	}

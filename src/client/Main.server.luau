@@ -103,6 +103,7 @@ local function render()
 	ui.death.Visible = returning
 	ui.field.Visible = playing
 	ui.toast.Visible = now < toastUntil
+	ui.toast.BackgroundTransparency = if playing or returning then 1 else 0.22
 	ui.reticle.BackgroundColor3 = if now < hitUntil then ui.accent else Color3.fromRGB(241, 246, 252)
 	setCamera(phase, infoOpen)
 	local camera = workspace.CurrentCamera
@@ -144,9 +145,9 @@ local function render()
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local health = if humanoid then humanoid.Health else 0
 		local maxHealth = if humanoid then humanoid.MaxHealth else fighter.health
-		ui.fill.Size = UDim2.new(math.clamp(health / math.max(maxHealth, 1), 0, 1), 0, 0, 3)
-		ui.fill.BackgroundColor3 = fighter.accent
-		ui.healthText.Text = string.format("%s  /  %g HP", fighterId, health)
+		ui.fill.Size = UDim2.fromScale(math.clamp(health / math.max(maxHealth, 1), 0, 1), 1)
+		ui.healthName.Text = fighterId
+		ui.healthValue.Text = string.format("%g HP", health)
 	end
 
 	for i, tile in ui.slots do
