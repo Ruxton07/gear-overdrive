@@ -4,6 +4,7 @@ local shared = script.Parent.Parent
 local Types = require(shared.Types)
 local Roster = require(shared.Roster)
 local Config = require(shared.Config)
+local GearModels = require(shared.GearModels)
 
 local Interface = {}
 local background = Color3.fromRGB(16, 23, 35)
@@ -19,6 +20,7 @@ local lobbyShadow = Color3.fromRGB(18, 40, 63)
 local heavy = Enum.Font.GothamBlack
 local normal = Enum.Font.GothamMedium
 local mono = Enum.Font.RobotoMono
+local lockedSlotImage = "rbxassetid://72164724739762"
 
 function Interface.shade(color: Color3, brightness: number): Color3
 	local hue, saturation = color:ToHSV()
@@ -149,6 +151,34 @@ local function preview(parent: GuiObject, id: Types.FighterId, x: number, y: num
 	return art
 end
 
+local function crossedLasers(parent: GuiObject): ViewportFrame
+	local art = Instance.new("ViewportFrame")
+	art.Name = "CrossedLasers"
+	art.BackgroundTransparency = 1
+	art.Size = UDim2.new(1, 0, 0, 55)
+	art.Ambient = Color3.fromRGB(205, 205, 205)
+	art.LightColor = Color3.fromRGB(245, 249, 255)
+	art.LightDirection = Vector3.new(-1, -1, -1)
+	art.Visible = false
+	art.Parent = parent
+
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 25
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 0.08, 5.7), Vector3.new(0, 0.08, 0))
+	camera.Parent = art
+	art.CurrentCamera = camera
+
+	for _, side in { -1, 1 } do
+		local gun = GearModels.create("laser", if side == 1 then "RightLaser" else "LeftLaser")
+		gun.Anchored = true
+		gun.CFrame = CFrame.new(0, 0, side * 0.34)
+			* CFrame.Angles(0, 0, math.rad(side * 43))
+			* CFrame.Angles(0, math.rad(-side * 102), 0)
+		gun.Parent = art
+	end
+	return art
+end
+
 function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "OverdriveUI"
@@ -270,13 +300,30 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local healthValue = label(health, "Value", "", 169, 0, 90, 32, 16, healthyText, heavy)
 	healthValue.TextXAlignment = Enum.TextXAlignment.Right
 
-	local slots: { { button: TextButton, key: TextLabel, name: TextLabel, status: TextLabel } } = {}
+	local slots: { {
+		button: TextButton, key: TextLabel, name: TextLabel, status: TextLabel,
+		gearArt: ViewportFrame?, lockedArt: ImageLabel?,
+	} } = {}
 	for index = 1, 5 do
 		local x = (index - 1) * 96
 		local tile = button(field, if index == 5 then "Passive" else "Slot" .. index, "",
 			x, 30, 74, 74, background)
 		tile.BackgroundTransparency = 0.15
 		tile.AutoButtonColor = false
+		local gearArt = if index == 1 then crossedLasers(tile) else nil
+		local lockedArt: ImageLabel? = nil
+		if index >= 2 and index <= 4 then
+			local art = Instance.new("ImageLabel")
+			art.Name = "LockedArt"
+			art.BackgroundTransparency = 1
+			art.Position = UDim2.fromOffset(0, 3)
+			art.Size = UDim2.new(1, 0, 0, 49)
+			art.ScaleType = Enum.ScaleType.Fit
+			art.Image = lockedSlotImage
+			art.Visible = false
+			art.Parent = tile
+			lockedArt = art
+		end
 		local key = label(field, "Key" .. index, "", x, 0, 74, 23, 19, white, heavy)
 		key.TextXAlignment = Enum.TextXAlignment.Center
 		local name = label(tile, "Move", "", 5, 8, 64, 39, 14, white, heavy)
@@ -284,7 +331,7 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		name.TextWrapped = true
 		local status = label(tile, "State", "", 4, 51, 66, 18, 11, ink, Enum.Font.GothamBold)
 		status.TextXAlignment = Enum.TextXAlignment.Center
-		slots[index] = { button = tile, key = key, name = name, status = status }
+		slots[index] = { button = tile, key = key, name = name, status = status, gearArt = gearArt, lockedArt = lockedArt }
 	end
 
 	local infoButton = button(field, "InfoButton", "E  /  MOVE INFO", 140, 154, 178, 23, background, white)
@@ -358,7 +405,8 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		infoStats = infoStats, charge = charge, chargeFill = chargeFill, chargeText = chargeText,
 		death = death, field = field, toast = toast, accent = saffron,
 		upgradeColor = mint,
-		availableColor = cloud, lockedColor = coral, passiveColor = mint,
+		availableColor = cloud, lockedColor = coral, passiveColor = mint, gearColor = white,
+		lockedArtBackground = Color3.fromRGB(194, 188, 186), lockedArtText = background,
 		resize = function(size: Vector2, touch: boolean)
 			local stacked = size.X / math.max(1, size.Y) < 1
 			if stacked then

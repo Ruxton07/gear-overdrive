@@ -182,16 +182,25 @@ local function render()
 			ui.details[i].status.TextColor3 = if locked then ui.lockedColor elseif i == 5 then ui.passiveColor else ui.availableColor
 		end
 		if ui.hud.Visible then
+			local gearArt = tile.gearArt
+			local lockedArt = tile.lockedArt
+			local showGearArt = gearArt ~= nil and fighter.weaponModel == "dualLaser"
+			local showLockedArt = lockedArt ~= nil and locked and lockedArt.IsLoaded
+			if gearArt then gearArt.Visible = showGearArt end
+			if lockedArt then lockedArt.Visible = locked end
+			tile.name.Visible = not (showGearArt or showLockedArt)
 			tile.key.Text = if gamepad then gamepadKeys[i] else keyLabels[i]
 			tile.name.Text = if entry then name else "?"
 			tile.status.Text = if not entry then "LOCKED" elseif locked then "Level " .. goal
 				elseif remaining > 0 then string.format("%.1fs", remaining)
 				elseif i == 5 then "PASSIVE" elseif selectedSlot == i then "READY" else ""
-			local tint = if locked then ui.lockedColor elseif i == 5 then ui.passiveColor
+			local tint = if i == 1 then ui.gearColor elseif locked then ui.lockedColor elseif i == 5 then ui.passiveColor
 				elseif selected then fighter.accent:Lerp(ui.availableColor, 0.15) else ui.availableColor
-			tile.button.BackgroundColor3 = Interface.shade(tint, if selected then 0.48 else 0.30)
+			tile.button.BackgroundTransparency = if i == 1 then 1 elseif showLockedArt and selected then 0.05 else 0.15
+			tile.button.BackgroundColor3 = if showLockedArt then ui.lockedArtBackground
+				else Interface.shade(tint, if selected then 0.48 else 0.30)
 			tile.name.TextColor3 = tint
-			tile.status.TextColor3 = tint
+			tile.status.TextColor3 = if showLockedArt then ui.lockedArtText else tint
 		end
 	end
 
