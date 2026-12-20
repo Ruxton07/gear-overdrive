@@ -1,5 +1,6 @@
 --!strict
 
+local TweenService = game:GetService("TweenService")
 local shared = script.Parent.Parent
 local Types = require(shared.Types)
 local Roster = require(shared.Roster)
@@ -21,6 +22,7 @@ local heavy = Enum.Font.GothamBlack
 local normal = Enum.Font.GothamMedium
 local mono = Enum.Font.RobotoMono
 local lockedSlotImage = "rbxassetid://72164724739762"
+local lobbyLogoImage = "rbxassetid://97270183665958"
 
 function Interface.shade(color: Color3, brightness: number): Color3
 	local hue, saturation = color:ToHSV()
@@ -209,6 +211,14 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	label(home, "Mode", string.upper(Config.arena.mode), 0, 121, 490, 30, 21, cloud, heavy)
 	local title = label(home, "Title", "GEAR\nOVERDRIVE!", 0, 161, 505, 137, 59, ink, heavy)
 	title.LineHeight = 0.9
+	local logo = Instance.new("ImageLabel")
+	logo.Name = "Logo"
+	logo.BackgroundTransparency = 1
+	logo.Position = UDim2.fromOffset(0, 154)
+	logo.Size = UDim2.fromOffset(480, 160)
+	logo.ScaleType = Enum.ScaleType.Fit
+	logo.Image = lobbyLogoImage
+	logo.Parent = home
 	local deploy, deployCaption = menuButton(home, "Deploy", "DEPLOY", 0, 321, 297, 64, mint, "›")
 	deploy.Activated:Connect(function() send({ action = "Deploy" }) end)
 	local openRoster = menuButton(home, "OpenRoster", "SELECT CHARACTER", 0, 399, 297, 51, cloud, "›")
@@ -303,13 +313,16 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local slots: { {
 		button: TextButton, key: TextLabel, name: TextLabel, status: TextLabel,
 		gearArt: ViewportFrame?, lockedArt: ImageLabel?,
+		setCooldown: (number, number) -> (),
 	} } = {}
 	for index = 1, 5 do
 		local x = (index - 1) * 96
 		local tile = button(field, if index == 5 then "Passive" else "Slot" .. index, "",
 			x, 30, 74, 74, background)
-		tile.BackgroundTransparency = 0.15
+		tile.BackgroundTransparency = 1
 		tile.AutoButtonColor = false
+		round(tile, 5)
+		outline(tile, Color3.new(0, 0, 0)).Thickness = 2
 		local gearArt = if index == 1 then crossedLasers(tile) else nil
 		local lockedArt: ImageLabel? = nil
 		if index >= 2 and index <= 4 then
@@ -324,14 +337,43 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 			art.Parent = tile
 			lockedArt = art
 		end
+		local cooldown = frame(tile, "Cooldown", UDim2.fromScale(0, 1), UDim2.fromScale(1, 0), Color3.fromRGB(23, 36, 47))
+		cooldown.AnchorPoint = Vector2.new(0, 1)
+		cooldown.BackgroundTransparency = 0.44
+		cooldown.ZIndex = 2
+		round(cooldown, 5)
+		local cooldownEnd = 0
+		local cooldownTween: Tween? = nil
+		local function setCooldown(readyAt: number, now: number)
+			if readyAt == cooldownEnd then return end
+			cooldownEnd = readyAt
+			if cooldownTween then cooldownTween:Cancel() end
+			cooldownTween = nil
+			local remaining = readyAt - now
+			if remaining <= 0 then
+				cooldown.Size = UDim2.fromScale(1, 0)
+				return
+			end
+			cooldown.Size = UDim2.fromScale(1, 1)
+			local drain = TweenService:Create(cooldown, TweenInfo.new(remaining, Enum.EasingStyle.Linear), {
+				Size = UDim2.fromScale(1, 0),
+			})
+			cooldownTween = drain
+			drain:Play()
+		end
 		local key = label(field, "Key" .. index, "", x, 0, 74, 23, 19, white, heavy)
 		key.TextXAlignment = Enum.TextXAlignment.Center
 		local name = label(tile, "Move", "", 5, 8, 64, 39, 14, white, heavy)
 		name.TextXAlignment = Enum.TextXAlignment.Center
 		name.TextWrapped = true
+		name.ZIndex = 3
 		local status = label(tile, "State", "", 4, 51, 66, 18, 11, ink, Enum.Font.GothamBold)
 		status.TextXAlignment = Enum.TextXAlignment.Center
-		slots[index] = { button = tile, key = key, name = name, status = status, gearArt = gearArt, lockedArt = lockedArt }
+		status.ZIndex = 3
+		slots[index] = {
+			button = tile, key = key, name = name, status = status, gearArt = gearArt, lockedArt = lockedArt,
+			setCooldown = setCooldown,
+		}
 	end
 
 	local infoButton = button(field, "InfoButton", "E  /  MOVE INFO", 140, 154, 178, 23, background, white)
@@ -406,8 +448,8 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		death = death, field = field, toast = toast, accent = saffron,
 		upgradeColor = mint,
 		availableColor = cloud, lockedColor = coral, passiveColor = mint, gearColor = white,
-		lockedArtBackground = Color3.fromRGB(194, 188, 186), lockedArtText = background,
 		resize = function(size: Vector2, touch: boolean)
+			title.Visible = not logo.IsLoaded
 			local stacked = size.X / math.max(1, size.Y) < 1
 			if stacked then
 				lobby.Size = UDim2.fromOffset(408, 963)
@@ -416,6 +458,7 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 				profile.Position = UDim2.fromOffset(7, 433)
 				lobbyScale.Scale = math.min(1, (size.X - 24) / 408, (size.Y - 36) / 963)
 				title.TextSize = 47
+				logo.Size = UDim2.fromOffset(384, 129)
 			else
 				lobby.Size = UDim2.fromOffset(930, 530)
 				home.Position = UDim2.fromOffset(0, 0)
@@ -423,6 +466,7 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 				profile.Position = UDim2.fromOffset(535, 0)
 				lobbyScale.Scale = math.min(1, (size.X - 56) / 930, (size.Y - 72) / 530)
 				title.TextSize = 59
+				logo.Size = UDim2.fromOffset(480, 160)
 			end
 			local availableWidth = size.X - (if touch and not stacked then 124 else 24)
 			hudScale.Scale = math.clamp(availableWidth / hudWidth * 0.9, 0.38, 0.9)

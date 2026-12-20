@@ -77,6 +77,20 @@ local function heldWeapon(character: Model): Tool?
 	return if weapon and weapon:GetAttribute("OverdriveWeapon") then weapon else nil
 end
 
+local function setAimEnabled(character: Model, enabled: boolean)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	for _, side in sides do
+		local aim = humanoid and humanoid:FindFirstChild(side .. "WeaponAim")
+		if aim and aim:IsA("IKControl") then aim.Enabled = enabled end
+	end
+end
+
+function GearVisuals.pauseAim(character: Model, paused: boolean)
+	character:SetAttribute("WeaponAimPaused", paused)
+	local weapon = heldWeapon(character)
+	setAimEnabled(character, not paused and weapon ~= nil and weapon:GetAttribute("WeaponVisible") == true)
+end
+
 function GearVisuals.equip(character: Model, fighter: Types.Fighter)
 	local move = fighter.weapon
 	local weapon = Instance.new("Tool")
@@ -134,11 +148,7 @@ function GearVisuals.showWeapon(character: Model, visible: boolean)
 	local weapon = heldWeapon(character)
 	if not weapon then return end
 	weapon:SetAttribute("WeaponVisible", visible)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	for _, side in sides do
-		local aim = humanoid and humanoid:FindFirstChild(side .. "WeaponAim")
-		if aim and aim:IsA("IKControl") then aim.Enabled = visible end
-	end
+	setAimEnabled(character, visible and character:GetAttribute("WeaponAimPaused") ~= true)
 	for _, part in weapon:GetChildren() do
 		if part:IsA("BasePart") then
 			local nocking = part.Name == "NockedArrow" and weapon:GetAttribute("NockingArrow")

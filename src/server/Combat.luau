@@ -166,10 +166,17 @@ function Combat.passive(player: Player)
 	root:SetAttribute("PassiveHeading", flat.Unit)
 	root:SetAttribute("PassiveSpeed", passive.distance / passive.duration)
 	root:SetAttribute("PassiveBlocked", false)
+	root:SetAttribute("PassiveRollDuration", if passive.style == "roll" then passive.duration else nil)
 	root:SetAttribute("PassiveEnds", time() + passive.duration)
 	setCooldown(player, timers, passive, now)
-	Replication.broadcast({ kind = "Passive", character = character, style = passive.style,
-		duration = passive.duration, color = fighter.accent })
+	if passive.style == "roll" then
+		GearVisuals.pauseAim(character, true)
+		task.delay(passive.duration, function()
+			if character.Parent then GearVisuals.pauseAim(character, false) end
+		end)
+	else
+		Replication.broadcast({ kind = "Glide", character = character, duration = passive.duration, color = fighter.accent })
+	end
 end
 
 return Combat

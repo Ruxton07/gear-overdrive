@@ -2,7 +2,6 @@
 
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
-local RunService = game:GetService("RunService")
 local shared = script.Parent.Parent
 local Config = require(shared.Config)
 local GearModels = require(shared.GearModels)
@@ -134,52 +133,16 @@ function Effects.attack(style: Types.AttackStyle, origin: Vector3, impact: Vecto
 	fade(flash, 0.24, Vector3.one * 1.4)
 end
 
-type RootJoint = Motor6D | AnimationConstraint
-type PassivePose = { start: number, duration: number, base: CFrame, previous: CFrame }
-
-local poses: { [RootJoint]: PassivePose } = {}
-
-RunService.PreSimulation:Connect(function()
-	local now = os.clock()
-	for joint, pose in poses do
-		local alpha = math.clamp((now - pose.start) / pose.duration, 0, 1)
-		if not joint.Parent then
-			poses[joint] = nil
-			continue
-		end
-		if joint.Transform ~= pose.previous then pose.base = joint.Transform end
-		if alpha == 1 then
-			if joint.Transform == pose.previous then joint.Transform = pose.base end
-			poses[joint] = nil
-			continue
-		end
-		local turn = CFrame.new(0, -0.68 * math.sin(math.pi * alpha), 0) * CFrame.Angles(-2 * math.pi * alpha, 0, 0)
-		local mount = joint.C0
-		joint.Transform = mount:Inverse() * turn * mount * pose.base
-		pose.previous = joint.Transform
-	end
-end)
-
-function Effects.passive(character: Model, style: "roll" | "glide", duration: number, color: Color3)
+function Effects.glide(character: Model, duration: number, color: Color3)
 	if not character then return end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then return end
-	if style == "roll" then
-		for _, joint in character:GetDescendants() do
-			if (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) and joint.Part0 == root then
-				local transform = joint.Transform
-				poses[joint] = { start = os.clock(), duration = duration, base = transform, previous = transform }
-				break
-			end
-		end
-	else
-		local trail = effectPart(color)
-		trail.Shape = Enum.PartType.Ball
-		trail.Size = Vector3.new(1, 0.3, 1)
-		trail.Position = root.Position - Vector3.yAxis * 1.3
-		trail.Transparency = 0.48
-		fade(trail, duration, Vector3.new(4, 0.25, 4))
-	end
+	local trail = effectPart(color)
+	trail.Shape = Enum.PartType.Ball
+	trail.Size = Vector3.new(1, 0.3, 1)
+	trail.Position = root.Position - Vector3.yAxis * 1.3
+	trail.Transparency = 0.48
+	fade(trail, duration, Vector3.new(4, 0.25, 4))
 end
 
 return Effects

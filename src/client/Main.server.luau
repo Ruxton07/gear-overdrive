@@ -172,7 +172,9 @@ local function render()
 		local entry = if i == 5 then fighter.passive else move
 		local goal = if move then move.unlockLevel or Config.economy.startingLevel else Config.economy.startingLevel
 		local locked = entry == nil or fighterLevel < goal
-		local remaining = if entry then math.max(0, count("Ready_" .. entry.id) - now) else 0
+		local readyAt = if entry then count("Ready_" .. entry.id) else 0
+		local remaining = math.max(0, readyAt - now)
+		tile.setCooldown(if playing and not locked then readyAt else 0, now)
 		local selected = (if infoOpen then infoSlot else selectedSlot) == i
 		local name = if entry then entry.name else "—"
 		if ui.surface.Visible then
@@ -196,11 +198,8 @@ local function render()
 				elseif i == 5 then "PASSIVE" elseif selectedSlot == i then "READY" else ""
 			local tint = if i == 1 then ui.gearColor elseif locked then ui.lockedColor elseif i == 5 then ui.passiveColor
 				elseif selected then fighter.accent:Lerp(ui.availableColor, 0.15) else ui.availableColor
-			tile.button.BackgroundTransparency = if i == 1 then 1 elseif showLockedArt and selected then 0.05 else 0.15
-			tile.button.BackgroundColor3 = if showLockedArt then ui.lockedArtBackground
-				else Interface.shade(tint, if selected then 0.48 else 0.30)
 			tile.name.TextColor3 = tint
-			tile.status.TextColor3 = if showLockedArt then ui.lockedArtText else tint
+			tile.status.TextColor3 = tint
 		end
 	end
 
@@ -353,8 +352,8 @@ UserInputService.TextBoxFocused:Connect(cancelCharge)
 effects.OnClientEvent:Connect(function(effect: Types.Effect)
 	if effect.kind == "Attack" then
 		Effects.attack(effect.style, effect.origin, effect.impact, effect.color, effect.range, effect.showImpact, effect.stickDirection)
-	elseif effect.kind == "Passive" then
-		Effects.passive(effect.character, effect.style, effect.duration, effect.color)
+	elseif effect.kind == "Glide" then
+		Effects.glide(effect.character, effect.duration, effect.color)
 	elseif effect.kind == "Hit" then
 		hitUntil = workspace:GetServerTimeNow() + 0.2
 		render()
@@ -367,6 +366,14 @@ end)
 
 for _, attribute in { "OverdrivePhase", "Fighter", "KOs", "Falls", "Gold", "Level_Ben", "Level_Beatrix", "ReadyMove", "ChargeAt", "ShiftLocked" } do
 	player:GetAttributeChangedSignal(attribute):Connect(render)
+end
+for _, id in Roster.order do
+	local loadout = Roster.fighters[id]
+	player:GetAttributeChangedSignal("Ready_" .. loadout.weapon.id):Connect(render)
+	player:GetAttributeChangedSignal("Ready_" .. loadout.passive.id):Connect(render)
+	for _, ability in loadout.abilities do
+		player:GetAttributeChangedSignal("Ready_" .. ability.id):Connect(render)
+	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(render)
 render()

@@ -39,9 +39,9 @@ return {
 		traceWidth = 0.075 * 1.25,
 		traceTransparency = 0.56,
 		traceColor = Color3.fromRGB(184, 190, 197),
-		glowColor = Color3.fromRGB(89, 201, 72),
-		glowRange = 3,
-		glowBrightness = 0.3,
+		glowColor = Color3.fromRGB(112, 236, 80),
+		glowRange = 5,
+		glowBrightness = 0.85,
 	},
 	laserImpactVisual = {
 		startSize = 0.3,
@@ -51,6 +51,11 @@ return {
 		brightness = 0.86,
 		highlightBlend = 0.24,
 	},
+	rollVisual = {
+		animationId = "rbxassetid://133607235813044",
+		clipLength = 1,
+		blendTime = 0.03,
+	},
 	requestIntervals = {
 		Fire = 0.055, Passive = 0.10, Select = 0.10, ShiftLock = 0.10, Upgrade = 0.25,
 		Ready = 0.10, BeginCharge = 0.10, CancelCharge = 0.10, Deploy = 0.30, Lobby = 0.30,
@@ -59,13 +64,15 @@ return {
 		startingGold = 0,
 		goldPerKnockout = 50,
 		maxGold = 1_000_000,
+		goldCarryoverSeconds = 30 * 60,
+		goldCheckpointInterval = 60,
 		startingLevel = 1,
 		upgradeCosts = { [2] = 100, [3] = 200, [4] = 300 },
 	},
 	profile = {
 		storeName = "GearOverdrivePlayer",
 		keyPrefix = "Player_",
-		version = 1,
+		version = 2,
 		maxKnockouts = 1_000_000_000,
 	},
 	camera = {

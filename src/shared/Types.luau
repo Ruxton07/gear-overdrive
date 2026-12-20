@@ -62,8 +62,8 @@ export type Effect =
 		kind: "Attack", style: AttackStyle, origin: Vector3, impact: Vector3, color: Color3, range: number,
 		showImpact: boolean?, stickDirection: Vector3?,
 	}
-	| { kind: "Passive", character: Model, style: "roll" | "glide", duration: number, color: Color3 }
+	| { kind: "Glide", character: Model, duration: number, color: Color3 }
 
-export type SavedData = { version: number, knockouts: { [string]: number } }
+export type SavedData = { version: number, knockouts: { [string]: number }, gold: number, lastPlayedAt: number }
 
 return {}
