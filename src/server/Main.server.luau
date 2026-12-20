@@ -43,14 +43,22 @@ request.OnServerEvent:Connect(function(player: Player, payload: unknown)
 	if action == "Select" then
 		local fighter = payload.fighter
 		if fighter == "Ben" or fighter == "Beatrix" then PlayerState.select(player, fighter) end
-	elseif action == "Equip" then
-		if type(payload.gear) == "string" then PlayerState.equip(player, payload.gear) end
+	elseif action == "Ready" then
+		if type(payload.move) == "string" and PlayerState.readyMove(player, payload.move) then
+			Combat.cancelCharge(player)
+		end
 	elseif action == "Deploy" then
 		PlayerState.deploy(player, Combat.reset)
 	elseif action == "Lobby" then
 		PlayerState.lobby(player)
-	elseif action == "Fire" or action == "Ability" then
-		if typeof(payload.aim) == "Vector3" then Combat.attack(player, action == "Ability", payload.aim) end
+	elseif action == "Fire" then
+		if typeof(payload.aim) == "Vector3" then Combat.attack(player, payload.aim) end
+	elseif action == "BeginCharge" then
+		Combat.beginCharge(player)
+	elseif action == "CancelCharge" then
+		Combat.cancelCharge(player)
+	elseif action == "Passive" then
+		Combat.passive(player)
 	end
 end)
 

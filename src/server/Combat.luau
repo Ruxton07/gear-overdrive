@@ -3,19 +3,29 @@
 local shared = game:GetService("ReplicatedStorage").Overdrive
 local Config = require(shared.Config)
 local Roster = require(shared.Roster)
+local Types = require(shared.Types)
+local GearVisuals = require(shared.GearVisuals)
 local PlayerState = require(script.Parent.PlayerState)
 local HitDetection = require(script.Parent.HitDetection)
 local Replication = require(script.Parent.Replication)
 
-export type Cooldowns = { ready: { [string]: number }, nextAttack: number }
+export type Cooldowns = { ready: { [string]: number }, nextAttack: number, chargeAt: number?, chargingMove: string? }
 local cooldowns: { [number]: Cooldowns } = {}
 local Combat = {}
 
+local function setCooldown(player: Player, timers: Cooldowns, move: Types.Move | Types.Passive, now: number)
+	timers.ready[move.id] = now + move.cooldown
+	Replication.set(player, "Ready_" .. move.id, timers.ready[move.id])
+end
+
 function Combat.reset(player: Player)
 	cooldowns[player.UserId] = { ready = {}, nextAttack = 0 }
-	for _, fighter in Roster.order do
-		for _, gear in Roster.fighters[fighter].gear do Replication.set(player, "Ready_" .. gear.id, 0) end
-		Replication.set(player, "Ready_" .. Roster.fighters[fighter].ability.id, 0)
+	Replication.set(player, "ChargeAt", 0)
+	for _, id in Roster.order do
+		local fighter = Roster.fighters[id]
+		Replication.set(player, "Ready_" .. fighter.weapon.id, 0)
+		for _, ability in fighter.abilities do Replication.set(player, "Ready_" .. ability.id, 0) end
+		Replication.set(player, "Ready_" .. fighter.passive.id, 0)
 	end
 end
 
@@ -23,32 +33,105 @@ function Combat.remove(player: Player)
 	cooldowns[player.UserId] = nil
 end
 
-function Combat.attack(player: Player, ability: boolean, aim: Vector3)
-	local fighter, move = PlayerState.attackChoice(player, ability)
+function Combat.cancelCharge(player: Player)
 	local timers = cooldowns[player.UserId]
-	if not fighter or not move or not timers then return end
+	if not timers or not timers.chargeAt then return end
+	timers.chargeAt = nil
+	timers.chargingMove = nil
+	local character = player.Character
+	if character then GearVisuals.showBow(character, nil) end
+	Replication.set(player, "ChargeAt", 0)
+end
+
+function Combat.beginCharge(player: Player)
+	local fighterId, move = PlayerState.attackChoice(player)
+	local timers = cooldowns[player.UserId]
+	if not fighterId or not move or not move.charge or not timers or timers.chargeAt then return end
+	local now = workspace:GetServerTimeNow()
+	local character = HitDetection.body(player)
+	if now < timers.nextAttack or now < (timers.ready[move.id] or 0) or not character then return end
+	timers.chargeAt = now
+	timers.chargingMove = move.id
+	GearVisuals.showBow(character, move.color or Roster.fighters[fighterId].accent)
+	Replication.set(player, "ChargeAt", now)
+end
+
+function Combat.attack(player: Player, aim: Vector3)
+	local fighterId, move = PlayerState.attackChoice(player)
+	local timers = cooldowns[player.UserId]
+	if not fighterId or not move or not timers then return end
 
 	local now = workspace:GetServerTimeNow()
+	local chargeAt = timers.chargeAt
+	local chargingMove = timers.chargingMove
+	Combat.cancelCharge(player)
 	if now < timers.nextAttack or now < (timers.ready[move.id] or 0) then return end
+	if not HitDetection.validDirection(aim) then return end
 
 	local look = player:GetCameraState().CFrame.LookVector
 	if not (aim:Dot(look) >= Config.combat.minCameraAlignment) then return end
+	local fighter = Roster.fighters[fighterId]
+	local damage = move.damage
+	local charge = move.charge
+	if charge then
+		if not chargeAt or chargingMove ~= move.id then return end
+		local fraction = math.clamp((now - chargeAt) / charge.duration, 0, 1)
+		damage *= math.max(charge.minimumPower, fraction)
+	end
 
-	local origin, impact = HitDetection.resolve(player, move, aim, function(target)
+	local function canTarget(target: Player): boolean
 		return target ~= player and PlayerState.canTarget(target, now)
-	end, function(target, damage)
-		PlayerState.damage(target, player, fighter, now, damage)
-	end)
-	if not origin or not impact then return end
+	end
+	local function applyDamage(target: Player, amount: number)
+		PlayerState.damage(target, player, fighterId, now, amount)
+	end
+	local aimFrame = CFrame.lookAlong(Vector3.zero, aim.Unit)
+	local fired = false
+	local rays = if charge then charge.rays else 1
+	for ray = 1, rays do
+		local angle = if charge then charge.spread * (ray - (rays + 1) / 2) else 0
+		local direction = (aimFrame * CFrame.Angles(0, angle, 0)).LookVector
+		local origin, impact = HitDetection.resolve(player, move, direction, canTarget, damage, applyDamage)
+		if not origin or not impact then break end
+		fired = true
+		local color = move.color or fighter.accent
+		if move.paired then
+			local separation = aimFrame.RightVector * 0.58
+			Replication.broadcast({ kind = "Attack", style = move.kind, origin = origin - separation,
+				impact = impact, color = color, range = move.range })
+			origin += separation
+		end
+		Replication.broadcast({ kind = "Attack", style = move.kind, origin = origin,
+			impact = impact, color = color, range = move.range })
+	end
+	if fired then
+		PlayerState.endProtection(player)
+		timers.nextAttack = now + Config.combat.globalCooldown
+		setCooldown(player, timers, move, now)
+	end
+end
 
-	PlayerState.endProtection(player)
-	timers.nextAttack = now + Config.combat.globalCooldown
-	timers.ready[move.id] = now + move.cooldown
-	Replication.set(player, "Ready_" .. move.id, timers.ready[move.id])
-	Replication.broadcast({
-		kind = "Attack", style = move.kind, origin = origin, impact = impact,
-		color = Roster.fighters[fighter].accent, range = move.range,
-	})
+function Combat.passive(player: Player)
+	local fighterId = PlayerState.attackChoice(player)
+	local timers = cooldowns[player.UserId]
+	if not fighterId or not timers then return end
+	local fighter = Roster.fighters[fighterId]
+	local passive = fighter.passive
+	local now = workspace:GetServerTimeNow()
+	if now < (timers.ready[passive.id] or 0) then return end
+	local character, _, root = HitDetection.body(player)
+	if not character or not root then return end
+	local look = root.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < Config.combat.minPlanarAim then return end
+
+	root:SetAttribute("PassiveHeading", flat.Unit)
+	root:SetAttribute("PassiveSpeed", passive.distance / passive.duration)
+	root:SetAttribute("PassiveBlocked", false)
+	root:SetAttribute("PassiveEnds", time() + passive.duration)
+	setCooldown(player, timers, passive, now)
+	Replication.broadcast({ kind = "Passive", character = character, style = passive.style,
+		duration = passive.duration, color = fighter.accent })
 end
 
 return Combat

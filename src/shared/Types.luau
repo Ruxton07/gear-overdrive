@@ -6,12 +6,16 @@ export type MoveKind = "ray" | "arc" | "rail" | "pulse"
 export type Move = {
 	id: string,
 	name: string,
+	description: string,
 	kind: MoveKind,
 	damage: number,
 	range: number,
 	width: number?,
 	cooldown: number,
 	kos: number?,
+	charge: { duration: number, rays: number, spread: number, minimumPower: number }?,
+	color: Color3?,
+	paired: boolean?,
 }
 export type Outfit = {
 	hair: number,
@@ -20,8 +24,16 @@ export type Outfit = {
 	faceAccessory: number?,
 	backAccessory: number?,
 }
+export type Passive = {
+	id: string,
+	name: string,
+	description: string,
+	style: "roll" | "glide",
+	distance: number,
+	duration: number,
+	cooldown: number,
+}
 export type Fighter = {
-	role: string,
 	description: string,
 	health: number,
 	speed: number,
@@ -30,19 +42,21 @@ export type Fighter = {
 	suit: Color3,
 	skin: Color3,
 	outfit: Outfit,
-	gear: { Move },
-	ability: Move,
+	weapon: Move,
+	abilities: { [number]: Move },
+	passive: Passive,
 }
 export type Request =
 	{ action: "Select", fighter: FighterId }
-	| { action: "Equip", gear: string }
-	| { action: "Fire" | "Ability", aim: Vector3 }
-	| { action: "Deploy" | "Lobby" }
+	| { action: "Ready", move: string }
+	| { action: "Fire", aim: Vector3 }
+	| { action: "Deploy" | "Lobby" | "BeginCharge" | "CancelCharge" | "Passive" }
 
 export type Effect =
 	{ kind: "Notice", text: string }
 	| { kind: "Hit", damage: number }
 	| { kind: "Attack", style: MoveKind, origin: Vector3, impact: Vector3, color: Color3, range: number }
+	| { kind: "Passive", character: Model, style: "roll" | "glide", duration: number, color: Color3 }
 
 export type SavedData = { version: number, knockouts: { [string]: number } }
 

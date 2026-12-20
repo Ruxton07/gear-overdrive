@@ -6,20 +6,21 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(script.Parent.Parent.Config)
 
 local Camera = {}
+local settings = UserSettings():GetService("UserGameSettings")
 
 function Camera.start(player: Player, look: InputAction)
 	local active = false
 	local gameplayCamera = false
 	local phase = ""
+	local browsing = false
 	local yaw, pitch = 0, -0.14
-	local combatSubject: Humanoid? = nil
+	local desktopSubject: Model? = nil
 	local savedMin, savedMax = player.CameraMinZoomDistance, player.CameraMaxZoomDistance
 	local function updateMode()
 		local camera = workspace.CurrentCamera
 		if not camera then return end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local desktop = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		if not gameplayCamera then
 			camera.CameraType = Enum.CameraType.Scriptable
@@ -28,12 +29,7 @@ function Camera.start(player: Player, look: InputAction)
 			player.CameraMinZoomDistance = savedMin
 			player.CameraMaxZoomDistance = savedMax
 		elseif humanoid then
-			if active and combatSubject ~= humanoid and root and root:IsA("BasePart") then
-				local direction = -Vector3.new(root.Position.X, 0, root.Position.Z)
-				yaw = math.atan2(-direction.X, -direction.Z)
-				pitch = -0.14
-				combatSubject = humanoid
-			end
+
 			player.CameraMinZoomDistance = Config.camera.zoomMin
 			player.CameraMaxZoomDistance = Config.camera.zoomMax
 			humanoid.CameraOffset = Config.camera.offset
@@ -57,14 +53,23 @@ function Camera.start(player: Player, look: InputAction)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if not camera or not character or not root or not root:IsA("BasePart") then return end
-		local captured = not GuiService.MenuIsOpen and not UserInputService:GetFocusedTextBox()
+		if desktopSubject ~= character then
+			local heading = character:GetAttribute("SpawnHeading")
+			if typeof(heading) ~= "Vector3" then return end
+			desktopSubject = character
+			yaw = math.atan2(-heading.X, -heading.Z)
+			pitch = -0.14
+			updateMode()
+		end
+		local captured = not browsing and not GuiService.MenuIsOpen and not UserInputService:GetFocusedTextBox()
 		UserInputService.MouseBehavior = if captured then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = not captured
 		if captured then
 			local delta = look:GetState()
 			if typeof(delta) == "Vector2" then
-				yaw -= delta.X * Config.camera.mouseSensitivity
-				pitch = math.clamp(pitch - delta.Y * Config.camera.mouseSensitivity,
+				local radiansPerPixel = Config.camera.mouseSensitivity * math.clamp(settings.MouseSensitivity, 0, 4)
+				yaw -= delta.X * radiansPerPixel
+				pitch = math.clamp(pitch - delta.Y * radiansPerPixel,
 					Config.camera.minPitch, Config.camera.maxPitch)
 			end
 		end
@@ -83,7 +88,8 @@ function Camera.start(player: Player, look: InputAction)
 		camera.Focus = CFrame.new(focus)
 	end)
 
-	return function(nextPhase: string)
+	return function(nextPhase: string, inspecting: boolean)
+		browsing = inspecting
 		if phase == nextPhase then return end
 		phase = nextPhase
 		active = phase == "Arena"

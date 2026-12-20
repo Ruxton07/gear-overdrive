@@ -18,17 +18,17 @@ function HitDetection.body(player: Player): (Model?, Humanoid?, BasePart?)
 	return nil, nil, nil
 end
 
-local function validDirection(direction: Vector3)
+function HitDetection.validDirection(direction: Vector3)
 	if typeof(direction) ~= "Vector3" then return false end
 	local magnitude = direction.Magnitude
 	return magnitude >= 1 - Config.aimTolerance and magnitude <= 1 + Config.aimTolerance
 end
 
 function HitDetection.resolve(player: Player, move: Types.Move, direction: Vector3,
-	canTarget: (Player) -> boolean, applyDamage: (Player, number) -> ()): (Vector3?, Vector3?)
-	if not validDirection(direction) then return nil, nil end
+	canTarget: (Player) -> boolean, damage: number, applyDamage: (Player, number) -> ()): (Vector3?, Vector3?)
+	if not HitDetection.validDirection(direction) then return nil, nil end
 	local character, _, root = HitDetection.body(player)
-	if not character then return nil, nil end
+	if not character or not root then return nil, nil end
 	local origin = root.Position + Vector3.new(0, Config.originHeight, 0)
 	direction = direction.Unit
 
@@ -43,7 +43,7 @@ function HitDetection.resolve(player: Player, move: Types.Move, direction: Vecto
 		if hit then
 			local model = hit.Instance:FindFirstAncestorOfClass("Model")
 			local target = if model then Players:GetPlayerFromCharacter(model) else nil
-			if target and canTarget(target) then applyDamage(target, move.damage) end
+			if target and canTarget(target) then applyDamage(target, damage) end
 		end
 	elseif move.kind == "rail" then
 		-- World geometry stops the beam. Fighters in its path can all take damage.
@@ -63,7 +63,7 @@ function HitDetection.resolve(player: Player, move: Types.Move, direction: Vecto
 				local edge = (delta - direction * along).Magnitude
 				if along >= 0 and along <= length and edge <= (move.width or 0)
 					and not workspace:Raycast(origin, delta, params) then
-					applyDamage(target, move.damage)
+					applyDamage(target, damage)
 				end
 			end
 		end
@@ -80,7 +80,7 @@ function HitDetection.resolve(player: Player, move: Types.Move, direction: Vecto
 					or planar.Unit:Dot(forward) >= Config.arcAlignment) then
 					local hit = workspace:Raycast(origin, delta, params)
 					if not hit or (targetCharacter and hit.Instance:IsDescendantOf(targetCharacter)) then
-						applyDamage(target, move.damage)
+						applyDamage(target, damage)
 					end
 				end
 			end

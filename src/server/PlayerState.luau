@@ -16,7 +16,7 @@ type Hit = { attacker: Player, fighter: Types.FighterId, time: number }
 export type State = {
 	fighter: Types.FighterId,
 	phase: Types.Phase,
-	gear: Types.Move,
+	move: Types.Move,
 	knockouts: number,
 	falls: number,
 	protectedUntil: number,
@@ -36,6 +36,7 @@ local function clearCharacter(player: Player, state: State)
 	if state.deathConnection then state.deathConnection:Disconnect() end
 	state.deathConnection = nil
 	state.lastHit = nil
+	Replication.set(player, "ChargeAt", 0)
 	if player.Character then player.Character:Destroy() end
 end
 
@@ -64,7 +65,7 @@ function PlayerState.add(player: Player)
 	if states[player.UserId] then return end
 	local fighter = Config.defaultFighter :: Types.FighterId
 	local state: State = {
-		fighter = fighter, phase = "Loading", gear = Roster.fighters[fighter].gear[1],
+		fighter = fighter, phase = "Loading", move = Roster.fighters[fighter].weapon,
 		knockouts = 0, falls = 0, protectedUntil = 0, respawnAt = 0,
 	}
 	states[player.UserId] = state
@@ -143,13 +144,15 @@ function PlayerState.deploy(player: Player, resetCooldowns: (Player) -> ())
 	humanoid.DisplayName = state.fighter
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	Avatar.disableAccessoryCollisions(character)
-	state.gear = fighter.gear[1]
-	GearVisuals.equip(character, fighter, state.gear)
+	state.move = fighter.weapon
+	GearVisuals.equip(character, fighter)
 	local position = spawnPosition(player)
-	character:PivotTo(CFrame.lookAt(position, Vector3.new(0, position.Y, 0)))
+	local spawnFrame = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+	character:PivotTo(spawnFrame)
+	character:SetAttribute("SpawnHeading", spawnFrame.LookVector)
 	character:SetAttribute("OverdriveFighter", true)
 	state.protectedUntil = workspace:GetServerTimeNow() + Config.combat.spawnProtection
-	Replication.set(player, "Gear", state.gear.id)
+	Replication.set(player, "ReadyMove", state.move.id)
 	resetCooldowns(player)
 
 	state.deathConnection = humanoid.Died:Once(function()
@@ -165,6 +168,8 @@ function PlayerState.deploy(player: Player, resetCooldowns: (Player) -> ())
 				Replication.set(hit.attacker, "KOs", attackerState.knockouts)
 			end
 		end
+		GearVisuals.showBow(character, nil)
+		Replication.set(player, "ChargeAt", 0)
 		state.respawnAt = now + Config.combat.respawnTime
 		Replication.set(player, "RespawnAt", state.respawnAt)
 		setPhase(player, state, "Respawning")
@@ -173,25 +178,34 @@ function PlayerState.deploy(player: Player, resetCooldowns: (Player) -> ())
 	setPhase(player, state, "Arena")
 end
 
-function PlayerState.equip(player: Player, gearId: string)
+function PlayerState.readyMove(player: Player, moveId: string): boolean
 	local state = states[player.UserId]
-	if not state or state.phase ~= "Arena" or state.gear.id == gearId then return end
-	for _, gear in Roster.fighters[state.fighter].gear do
-		if gear.id == gearId and Progression.owns(player, state.fighter, gear) then
-			local character = HitDetection.body(player)
-			if not character then return end
-			state.gear = gear
-			GearVisuals.equip(character, Roster.fighters[state.fighter], gear)
-			Replication.set(player, "Gear", gear.id)
-			return
+	if not state or state.phase ~= "Arena" or state.move.id == moveId then return false end
+	local character = HitDetection.body(player)
+	if not character then return false end
+	local fighter = Roster.fighters[state.fighter]
+	local move: Types.Move? = nil
+	if moveId == fighter.weapon.id then
+		move = fighter.weapon
+	else
+		for _, ability in fighter.abilities do
+			if ability.id == moveId and Progression.owns(player, state.fighter, ability) then
+				move = ability
+				break
+			end
 		end
 	end
+	if not move then return false end
+	state.move = move
+	GearVisuals.showWeapon(character, move == fighter.weapon)
+	Replication.set(player, "ReadyMove", move.id)
+	return true
 end
 
-function PlayerState.attackChoice(player: Player, ability: boolean): (Types.FighterId?, Types.Move?)
+function PlayerState.attackChoice(player: Player): (Types.FighterId?, Types.Move?)
 	local state = states[player.UserId]
 	if not state or state.phase ~= "Arena" or not Profiles.isActive(player) then return nil, nil end
-	return state.fighter, if ability then Roster.fighters[state.fighter].ability else state.gear
+	return state.fighter, state.move
 end
 
 function PlayerState.canTarget(target: Player, now: number): boolean

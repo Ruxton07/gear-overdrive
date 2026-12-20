@@ -99,7 +99,7 @@
     </Item>
     <Item class="InputAction">
       <Properties>
-        <string name="Name">Ability</string>
+        <string name="Name">Passive</string>
         <token name="Type">0</token>
       </Properties>
       <Item class="InputBinding">
@@ -117,6 +117,47 @@
       <Item class="InputBinding">
         <Properties>
           <string name="Name">Touch</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Gear4</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Keyboard</string>
+          <token name="KeyCode">52</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1015</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Touch</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="InputAction">
+      <Properties>
+        <string name="Name">Info</string>
+        <token name="Type">0</token>
+      </Properties>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Keyboard</string>
+          <token name="KeyCode">101</token>
+        </Properties>
+      </Item>
+      <Item class="InputBinding">
+        <Properties>
+          <string name="Name">Gamepad</string>
+          <token name="KeyCode">1000</token>
         </Properties>
       </Item>
     </Item>

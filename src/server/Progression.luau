@@ -23,8 +23,8 @@ function Progression.award(player: Player, fighter: Types.FighterId, victim: Pla
 	if not count then return false end
 	Replication.set(player, "KOs" .. fighter, count)
 	local name = "KO  ·  " .. victim.DisplayName
-	for _, gear in Roster.fighters[fighter].gear do
-		if gear.kos == count then name = "GEAR UNLOCKED  ·  " .. gear.name end
+	for _, gear in Roster.fighters[fighter].abilities do
+		if gear.kos == count then name = "ABILITY UNLOCKED  ·  " .. gear.name end
 	end
 	Replication.send(player, { kind = "Notice", text = name })
 	return true

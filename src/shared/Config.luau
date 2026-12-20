@@ -24,10 +24,12 @@ return {
 		minCameraAlignment = 0.50,
 		arcAlignment = 0.50,
 		minPlanarAim = 0.01,
+		passiveBounds = Vector3.new(2.4, 2.6, 1.5),
+		passiveClearance = 0.12,
 	},
 	requestIntervals = {
-		Fire = 0.055, Ability = 0.055, Select = 0.10,
-		Equip = 0.10, Deploy = 0.30, Lobby = 0.30,
+		Fire = 0.055, Passive = 0.10, Select = 0.10,
+		Ready = 0.10, BeginCharge = 0.10, CancelCharge = 0.10, Deploy = 0.30, Lobby = 0.30,
 	} :: { [string]: number },
 	profile = {
 		storeName = "GearOverdrivePlayer",
@@ -37,7 +39,7 @@ return {
 	},
 	camera = {
 		offset = Vector3.new(1.65, 0.6, 0),
-		mouseSensitivity = 0.003,
+		mouseSensitivity = 0.0018,
 		minPitch = -1.15,
 		maxPitch = 0.95,
 		focusHeight = 1.2,
