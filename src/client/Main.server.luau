@@ -76,15 +76,15 @@ local function render()
 	local progression = count("KOs" .. fighterId)
 	local now = workspace:GetServerTimeNow()
 	local playing = phase == "Arena"
-	local respawning = phase == "Respawning"
+	local returning = phase == "Returning"
 	local lobby = phase == "Lobby"
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	controls.Enabled = playing
-	ui.surface.Visible = not (playing or respawning)
+	ui.surface.Visible = not (playing or returning)
 	ui.home.Visible = not rosterOpen
 	ui.roster.Visible = rosterOpen
-	ui.hud.Visible = playing or respawning
+	ui.hud.Visible = playing or returning
 	ui.info.Visible = playing and infoOpen
 	ui.infoButton.Visible = playing
 	ui.infoButton.Text = (if touch then "" elseif gamepad then "X  /  " else "E  /  ")
@@ -93,7 +93,8 @@ local function render()
 	ui.fire.Visible = playing and touch and not infoOpen
 	ui.leave.Visible = playing
 	ui.leave.Text = if touch then "LOBBY" elseif gamepad then "Y  /  LOBBY" else "M  /  LOBBY"
-	ui.death.Visible = respawning
+	ui.death.Visible = returning
+	ui.field.Visible = playing
 	ui.toast.Visible = now < toastUntil
 	ui.reticle.BackgroundColor3 = if now < hitUntil then ui.accent else Color3.fromRGB(241, 246, 252)
 	setCamera(phase, infoOpen)
@@ -103,16 +104,16 @@ local function render()
 	if ui.surface.Visible then
 		ui.deploy.Active = lobby
 		ui.deploy.Selectable = lobby
-		ui.deploy.AutoButtonColor = lobby
 		ui.openRoster.Visible = lobby
-		ui.deploy.Text = if lobby then "DEPLOY" elseif phase == "Deploying" then "DEPLOYING"
+		ui.deployCaption.Text = if lobby then "DEPLOY" elseif phase == "Deploying" then "DEPLOYING"
 			elseif phase == "Unavailable" then "REJOIN TO PLAY" else "LOADING PROFILE"
 		ui.status.Text = if phase == "Unavailable" then "Your profile could not be opened. Rejoin to try again." else ""
 		ui.heroName.Text = fighterId
-		ui.heroStats.Text = string.format("%d HEALTH   /   %d SPEED", fighter.health, fighter.speed)
+		ui.heroHealth.Text = tostring(fighter.health)
+		ui.heroSpeed.Text = tostring(fighter.speed)
 		ui.description.Text = fighter.description
 		ui.progress.Text = tostring(progression) .. " LIFETIME KOs"
-		ui.accentBar.BackgroundColor3 = fighter.accent
+		ui.portraitEdge.Color = fighter.accent
 		for _, id in Roster.order do
 			local active = id == fighterId
 			local card = ui.cards[id]
@@ -121,13 +122,6 @@ local function render()
 			card.edge.Thickness = if active then 2 else 1
 			ui.heroPreviews[id].Visible = active
 		end
-	end
-
-	if respawning then
-		local remaining = math.max(0, count("RespawnAt") - now)
-		ui.redeploy.Text = if remaining > 0 then "REDEPLOY IN " .. math.ceil(remaining) else "REDEPLOY"
-		ui.redeploy.Active = remaining == 0
-		ui.redeploy.AutoButtonColor = remaining == 0
 	end
 
 	if ui.hud.Visible then
@@ -153,6 +147,7 @@ local function render()
 			ui.details[i].name.Text = name
 			ui.details[i].status.Text = if not entry then "LOCKED" elseif locked then "UNLOCK · " .. goal .. " KOs"
 				elseif i == 1 then "GEAR" elseif i == 5 then "PASSIVE" else "ABILITY"
+			ui.details[i].status.TextColor3 = if locked then ui.lockedColor elseif i == 5 then ui.passiveColor else ui.availableColor
 		end
 		if ui.hud.Visible then
 			tile.key.Text = if gamepad then gamepadKeys[i] else keyLabels[i]
@@ -314,7 +309,7 @@ effects.OnClientEvent:Connect(function(effect: Types.Effect)
 	end
 end)
 
-for _, attribute in { "OverdrivePhase", "Fighter", "KOs", "Falls", "KOsBen", "KOsBeatrix", "ReadyMove", "RespawnAt", "ChargeAt" } do
+for _, attribute in { "OverdrivePhase", "Fighter", "KOs", "Falls", "KOsBen", "KOsBeatrix", "ReadyMove", "ChargeAt" } do
 	player:GetAttributeChangedSignal(attribute):Connect(render)
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(render)

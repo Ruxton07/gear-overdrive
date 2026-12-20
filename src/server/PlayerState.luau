@@ -20,9 +20,9 @@ export type State = {
 	knockouts: number,
 	falls: number,
 	protectedUntil: number,
-	respawnAt: number,
 	lastHit: Hit?,
 	deathConnection: RBXScriptConnection?,
+	returnTimer: thread?,
 }
 local states: { [number]: State } = {}
 local PlayerState = {}
@@ -35,6 +35,8 @@ end
 local function clearCharacter(player: Player, state: State)
 	if state.deathConnection then state.deathConnection:Disconnect() end
 	state.deathConnection = nil
+	if state.returnTimer then task.cancel(state.returnTimer) end
+	state.returnTimer = nil
 	state.lastHit = nil
 	Replication.set(player, "ChargeAt", 0)
 	if player.Character then player.Character:Destroy() end
@@ -66,7 +68,7 @@ function PlayerState.add(player: Player)
 	local fighter = Config.defaultFighter :: Types.FighterId
 	local state: State = {
 		fighter = fighter, phase = "Loading", move = Roster.fighters[fighter].weapon,
-		knockouts = 0, falls = 0, protectedUntil = 0, respawnAt = 0,
+		knockouts = 0, falls = 0, protectedUntil = 0,
 	}
 	states[player.UserId] = state
 	Replication.set(player, "Fighter", fighter)
@@ -103,7 +105,7 @@ end
 
 function PlayerState.lobby(player: Player)
 	local state = states[player.UserId]
-	if not state or (state.phase ~= "Arena" and state.phase ~= "Respawning") then return end
+	if not state or (state.phase ~= "Arena" and state.phase ~= "Returning") then return end
 	setPhase(player, state, "Lobby")
 	clearCharacter(player, state)
 end
@@ -111,7 +113,7 @@ end
 function PlayerState.deploy(player: Player, resetCooldowns: (Player) -> ())
 	local state = states[player.UserId]
 	if not state or not Profiles.isActive(player) then return end
-	if state.phase ~= "Lobby" and (state.phase ~= "Respawning" or workspace:GetServerTimeNow() < state.respawnAt) then return end
+	if state.phase ~= "Lobby" then return end
 	setPhase(player, state, "Deploying")
 	clearCharacter(player, state)
 
@@ -170,9 +172,13 @@ function PlayerState.deploy(player: Player, resetCooldowns: (Player) -> ())
 		end
 		GearVisuals.showBow(character, nil)
 		Replication.set(player, "ChargeAt", 0)
-		state.respawnAt = now + Config.combat.respawnTime
-		Replication.set(player, "RespawnAt", state.respawnAt)
-		setPhase(player, state, "Respawning")
+		setPhase(player, state, "Returning")
+		state.returnTimer = task.delay(Config.combat.lobbyReturnDelay, function()
+			state.returnTimer = nil
+			if states[player.UserId] == state and state.phase == "Returning" then
+				PlayerState.lobby(player)
+			end
+		end)
 	end)
 
 	setPhase(player, state, "Arena")

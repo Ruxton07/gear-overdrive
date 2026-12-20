@@ -1,7 +1,7 @@
 --!strict
 
 export type FighterId = "Ben" | "Beatrix"
-export type Phase = "Loading" | "Lobby" | "Deploying" | "Arena" | "Respawning" | "Unavailable"
+export type Phase = "Loading" | "Lobby" | "Deploying" | "Arena" | "Returning" | "Unavailable"
 export type MoveKind = "ray" | "arc" | "rail" | "pulse"
 export type Move = {
 	id: string,

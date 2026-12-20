@@ -14,7 +14,7 @@ return {
 		},
 	},
 	combat = {
-		respawnTime = 3,
+		lobbyReturnDelay = 2,
 		spawnProtection = 1.25,
 		globalCooldown = 0.20,
 		creditWindow = 8,
@@ -49,6 +49,6 @@ return {
 		zoomMin = 7,
 		zoomMax = 15,
 		lobbyPosition = Vector3.new(72, 87, 96),
-		lobbyFocus = Vector3.new(-4, 48, 0),
+		lobbyFocus = Vector3.new(12, 61, 0),
 	},
 }

@@ -93,7 +93,7 @@ function Camera.start(player: Player, look: InputAction)
 		if phase == nextPhase then return end
 		phase = nextPhase
 		active = phase == "Arena"
-		gameplayCamera = active or phase == "Respawning"
+		gameplayCamera = active or phase == "Returning"
 		updateMode()
 	end
 end

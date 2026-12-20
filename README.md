@@ -32,11 +32,11 @@ Ben’s **Twin Lasers** deal 12.5 damage on a hit. For **Tri-Beam Bow**, ready s
 
 ## Playtest
 
-1. **Home and roster.** Start Studio Play. Open Select Character, switch from Ben to Beatrix, and check the preview, stats, and loadout on the right. Return Home and deploy. Press M to return Home.
+1. **Home and roster.** Start Studio Play. Open Select Character, switch from Ben to Beatrix, and check the preview, stats, and loadout alongside the menu. Return Home and deploy. Press M to return Home.
 2. **Camera.** While deployed, open Roblox Settings and lower Mouse Sensitivity. After closing Settings, move the mouse the same distance and confirm the camera turns less. Use E to open Move Info and check that the pointer becomes available to browse the hotbar.
 3. **Gear and abilities.** Deploy as Ben and check for the Twin Lasers Tool on spawn. Press E then 2 to read the bow description while it’s locked. Close Move Info and try slot 2 before earning two KOs. Reselect it after two KOs, hold fire until full draw, and release. Repeat with a short hold and compare damage. Slot 1 returns to the weapon. Ben’s slots 3 and 4 stay locked.
 4. **Passives.** Press F as Ben in a clear lane and again facing solid cover. The roll travels forward in the clear and stops at cover. Try F on Beatrix and check that Wingstep has its own cooldown. F browses the passive description while Move Info is open.
-5. **PvP and rejected requests.** Use **Server & Clients** with two players. A Twin Lasers hit takes 12.5 HP and leaves the victim free to move. Cover blocks shots. A KO awards the attacker one KO and the victim one fall. Try firing during a cooldown, starting a charge with the weapon selected, releasing the bow without charging, changing fighter in the arena, sending non-unit aim, or attempting to redeploy early. Check that rejected attacks do not damage anyone or spend an attack cooldown.
+5. **PvP and rejected requests.** Use **Server & Clients** with two players. A Twin Lasers hit takes 12.5 HP and leaves the victim free to move. Cover blocks shots. A KO awards the attacker one KO and the victim one fall. The victim returns to Home automatically after the knockout message. Try firing during a cooldown, starting a charge with the weapon selected, releasing the bow without charging, changing fighter in the arena, sending non-unit aim, or attempting to deploy during the knockout message. Check that rejected attacks do not damage anyone or spend an attack cooldown.
 6. **Live save.** In a controlled published test environment, earn an unlock and rejoin. The fighter should retain it while the match counters reset. This check requires live DataStore access.
 
 Both fighters use Roblox Marketplace outfits. Gear models and hit effects are prototypes.
