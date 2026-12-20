@@ -42,7 +42,8 @@ return {
 		startSize = 0.3,
 		endSize = 1.25,
 		fadeTime = 0.24,
-		highlightBlend = 0.32,
+		brightness = 0.86,
+		highlightBlend = 0.24,
 	},
 	requestIntervals = {
 		Fire = 0.055, Passive = 0.10, Select = 0.10, ShiftLock = 0.10, Upgrade = 0.25,

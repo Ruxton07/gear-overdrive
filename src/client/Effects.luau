@@ -70,14 +70,15 @@ local function arrowShot(origin: Vector3, impact: Vector3)
 end
 
 local function laserImpact(frame: CFrame, color: Color3)
-	local cube = effectPart(color)
+	local impactColor = Color3.new():Lerp(color, laserImpactVisual.brightness)
+	local cube = effectPart(impactColor)
 	cube.Name = "LaserImpactCube"
 	cube.Size = Vector3.one * laserImpactVisual.startSize
 	cube.CFrame = frame
 
 	local crossed = cube:Clone()
 	crossed.CFrame = frame * CFrame.Angles(0, 0, math.pi / 4)
-	crossed.Color = color:Lerp(Color3.new(1, 1, 1), laserImpactVisual.highlightBlend)
+	crossed.Color = impactColor:Lerp(Color3.new(1, 1, 1), laserImpactVisual.highlightBlend)
 
 	local expanded = Vector3.one * laserImpactVisual.endSize
 	fade(cube, laserImpactVisual.fadeTime, expanded)
