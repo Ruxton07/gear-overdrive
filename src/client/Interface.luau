@@ -22,7 +22,7 @@ local heavy = Enum.Font.GothamBlack
 local normal = Enum.Font.GothamMedium
 local mono = Enum.Font.RobotoMono
 local lockedSlotImage = "rbxassetid://72164724739762"
-local lobbyLogoImage = "rbxassetid://97270183665958"
+local lobbyLogoImage = "rbxassetid://75342455768272"
 
 function Interface.shade(color: Color3, brightness: number): Color3
 	local hue, saturation = color:ToHSV()
