@@ -132,8 +132,7 @@ local function render()
 		ui.openRoster.Visible = lobby
 		ui.deployCaption.Text = if lobby then "DEPLOY" elseif phase == "Deploying" then "DEPLOYING"
 			elseif phase == "Unavailable" then "REJOIN TO PLAY" else "LOADING PROFILE"
-		ui.status.Text = if phase == "Unavailable" then "Your profile could not be opened. Rejoin to try again."
-			elseif lobby then string.format("%d Gold per KO", Config.economy.goldPerKnockout) else ""
+		ui.status.Visible = phase == "Unavailable"
 		ui.heroName.Text = fighterId
 		ui.heroHealth.Text = string.format("Health: %g", fighter.health)
 		ui.heroSpeed.Text = string.format("Speed: %g", fighter.speed)
@@ -144,9 +143,7 @@ local function render()
 		ui.upgrade.Text = if price then string.format("Upgrade\n%d Gold", price) else "Max level"
 		ui.upgrade.Active = lobby and price ~= nil
 		ui.upgrade.Selectable = ui.upgrade.Active
-		ui.upgrade.AutoButtonColor = ui.upgrade.Active
-		ui.upgrade.BackgroundColor3 = Interface.shade(ui.upgradeColor, if price and gold >= price then 0.44 else 0.31)
-		ui.portraitEdge.Color = fighter.accent
+		ui.upgrade.BackgroundColor3 = Interface.shade(ui.upgradeColor, if price and gold >= price then 0.47 else 0.31)
 		for _, id in Roster.order do
 			local active = id == fighterId
 			local card = ui.cards[id]

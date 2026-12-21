@@ -10,12 +10,13 @@ local GearModels = require(shared.GearModels)
 local Interface = {}
 local background = Color3.fromRGB(16, 23, 35)
 local panel = Color3.fromRGB(26, 37, 53)
+local black = Color3.new(0, 0, 0)
 local ink = Color3.fromRGB(241, 246, 252)
 local muted = Color3.fromRGB(177, 194, 214)
 local saffron = Color3.fromRGB(255, 181, 87)
 local mint = Color3.fromRGB(156, 255, 222)
 local cloud = Color3.fromRGB(191, 231, 255)
-local lemon = Color3.fromRGB(255, 226, 147)
+local lemon = Color3.fromRGB(255, 200, 62)
 local coral = Color3.fromRGB(255, 179, 165)
 local lobbyShadow = Color3.fromRGB(18, 40, 63)
 local heavy = Enum.Font.GothamBlack
@@ -23,6 +24,20 @@ local normal = Enum.Font.GothamMedium
 local mono = Enum.Font.RobotoMono
 local lockedSlotImage = "rbxassetid://72164724739762"
 local lobbyLogoImage = "rbxassetid://75342455768272"
+local deployPalette = {
+	top = Color3.fromRGB(0, 132, 75),
+	bottom = Color3.fromRGB(0, 82, 48),
+	accent = Color3.fromRGB(45, 241, 126),
+}
+local rosterPalette = {
+	top = Color3.fromRGB(16, 95, 211),
+	bottom = Color3.fromRGB(10, 52, 148),
+	accent = Color3.fromRGB(67, 170, 255),
+}
+local hoverIn = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local hoverOut = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+type MenuPalette = typeof(deployPalette)
 
 function Interface.shade(color: Color3, brightness: number): Color3
 	local hue, saturation = color:ToHSV()
@@ -69,6 +84,51 @@ local function label(parent: Instance, name: string, value: string, x: number, y
 	return text
 end
 
+local function scale(parent: Instance): UIScale
+	local result = Instance.new("UIScale")
+	result.Parent = parent
+	return result
+end
+
+local function addHover(control: GuiButton)
+	local motion = scale(control)
+	motion.Name = "HoverScale"
+	local hovered = false
+	local focused = false
+	local target = 1
+	local tween: Tween? = nil
+
+	local function refresh()
+		local enlarged = control.Active and control.Visible and (hovered or focused)
+		local nextScale = if enlarged then 1.045 else 1
+		if nextScale == target then return end
+		target = nextScale
+		if tween then tween:Cancel() end
+		local animation = TweenService:Create(motion, if enlarged then hoverIn else hoverOut, { Scale = target })
+		tween = animation
+		animation:Play()
+	end
+
+	control.MouseEnter:Connect(function()
+		hovered = true
+		refresh()
+	end)
+	control.MouseLeave:Connect(function()
+		hovered = false
+		refresh()
+	end)
+	control.SelectionGained:Connect(function()
+		focused = true
+		refresh()
+	end)
+	control.SelectionLost:Connect(function()
+		focused = false
+		refresh()
+	end)
+	control:GetPropertyChangedSignal("Active"):Connect(refresh)
+	control:GetPropertyChangedSignal("Visible"):Connect(refresh)
+end
+
 local function button(parent: Instance, name: string, value: string, x: number, y: number, w: number, h: number,
 	color: Color3, textColor: Color3?): TextButton
 	local control = Instance.new("TextButton")
@@ -79,16 +139,13 @@ local function button(parent: Instance, name: string, value: string, x: number, 
 	control.TextColor3 = textColor or ink
 	control.BackgroundColor3 = color
 	control.BorderSizePixel = 0
-	control.Position = UDim2.fromOffset(x, y)
+	control.AutoButtonColor = false
+	control.AnchorPoint = Vector2.new(0.5, 0.5)
+	control.Position = UDim2.fromOffset(x + w / 2, y + h / 2)
 	control.Size = UDim2.fromOffset(w, h)
 	control.Parent = parent
+	addHover(control)
 	return control
-end
-
-local function scale(parent: Instance): UIScale
-	local result = Instance.new("UIScale")
-	result.Parent = parent
-	return result
 end
 
 local function round(object: GuiObject, radius: number)
@@ -106,26 +163,21 @@ local function gradient(object: GuiObject, top: Color3, bottom: Color3): UIGradi
 end
 
 local function menuButton(parent: GuiObject, name: string, value: string, x: number, y: number,
-	width: number, height: number, accent: Color3, arrow: string): (TextButton, TextLabel)
+	width: number, height: number, palette: MenuPalette, arrow: string): (TextButton, TextLabel)
 	local control = button(parent, name, "", x, y, width, height, Color3.new(1, 1, 1))
-	control.AutoButtonColor = false
 	round(control, 16)
-	gradient(control, Interface.shade(accent, 0.56), Interface.shade(accent, 0.35))
-	local caption = label(control, "Label", value, 17, 0, width - 70, height, 20, accent, heavy)
-	local badge = box(control, "Arrow", width - height + 10, 9, height - 18, height - 18, accent)
+	gradient(control, palette.top, palette.bottom)
+	local caption = label(control, "Label", value, 17, 0, width - 70, height, 20, ink, heavy)
+	local badge = box(control, "Arrow", width - height + 10, 9, height - 18, height - 18, palette.accent)
 	round(badge, 9)
 	local symbol = label(badge, "Icon", arrow, 0, 0, height - 18, height - 18, 23, lobbyShadow, heavy)
 	symbol.TextXAlignment = Enum.TextXAlignment.Center
 
-	local function highlight(hovered: boolean)
-		local on = hovered and control.Active
-		control.BackgroundColor3 = if on then Color3.new(1, 1, 1) else Color3.new(0.87, 0.87, 0.87)
+	local function updateEnabled()
+		control.BackgroundColor3 = if control.Active then Color3.new(1, 1, 1) else Color3.new(0.7, 0.7, 0.7)
 	end
-	highlight(false)
-	control.MouseEnter:Connect(function() highlight(true) end)
-	control.MouseLeave:Connect(function() highlight(false) end)
-	control.SelectionGained:Connect(function() highlight(true) end)
-	control.SelectionLost:Connect(function() highlight(false) end)
+	updateEnabled()
+	control:GetPropertyChangedSignal("Active"):Connect(updateEnabled)
 	return control, caption
 end
 
@@ -200,6 +252,14 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	})
 	wash.Parent = surface
 
+	local mapHeader = frame(surface, "MapHeader", UDim2.new(0.5, 0, 0, 14), UDim2.fromOffset(244, 46), background)
+	mapHeader.AnchorPoint = Vector2.new(0.5, 0)
+	mapHeader.BackgroundTransparency = 1
+	local mapName = label(mapHeader, "Map", string.upper(Config.arena.name), 0, 0, 244, 24, 20, ink, heavy)
+	mapName.TextXAlignment = Enum.TextXAlignment.Center
+	local modeName = label(mapHeader, "Mode", string.upper(Config.arena.mode), 0, 25, 244, 19, 13, cloud, Enum.Font.GothamBold)
+	modeName.TextXAlignment = Enum.TextXAlignment.Center
+
 	local lobby = frame(surface, "Layout", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(930, 530), background)
 	lobby.BackgroundTransparency = 1
 	lobby.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -207,37 +267,34 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 
 	local home = box(lobby, "Home", 0, 0, 505, 530, background)
 	home.BackgroundTransparency = 1
-	label(home, "Map", string.upper(Config.arena.name), 0, 77, 490, 40, 33, ink, heavy)
-	label(home, "Mode", string.upper(Config.arena.mode), 0, 121, 490, 30, 21, cloud, heavy)
-	local title = label(home, "Title", "GEAR\nOVERDRIVE!", 0, 161, 505, 137, 59, ink, heavy)
+	local title = label(home, "Title", "GEAR\nOVERDRIVE!", 0, 80, 505, 150, 59, ink, heavy)
 	title.LineHeight = 0.9
 	local logo = Instance.new("ImageLabel")
 	logo.Name = "Logo"
 	logo.BackgroundTransparency = 1
-	logo.Position = UDim2.fromOffset(0, 154)
+	logo.Position = UDim2.fromOffset(0, 74)
 	logo.Size = UDim2.fromOffset(480, 160)
 	logo.ScaleType = Enum.ScaleType.Fit
 	logo.Image = lobbyLogoImage
 	logo.Parent = home
-	local deploy, deployCaption = menuButton(home, "Deploy", "DEPLOY", 0, 321, 297, 64, mint, "›")
+	local deploy, deployCaption = menuButton(home, "Deploy", "DEPLOY", 0, 266, 297, 64, deployPalette, "›")
 	deploy.Activated:Connect(function() send({ action = "Deploy" }) end)
-	local openRoster = menuButton(home, "OpenRoster", "SELECT CHARACTER", 0, 399, 297, 51, cloud, "›")
-	local status = label(home, "Status", "", 0, 459, 367, 43, 17, ink, Enum.Font.GothamBold)
+	local openRoster = menuButton(home, "OpenRoster", "SELECT CHARACTER", 0, 344, 297, 51, rosterPalette, "›")
+	local status = label(home, "Status", "Your profile could not be opened. Rejoin to try again.", 0, 405, 367, 43, 17, ink, Enum.Font.GothamBold)
 	status.TextWrapped = true
+	status.Visible = false
 
 	local roster = box(lobby, "CharacterSelection", 0, 0, 504, 530, background)
 	roster.BackgroundTransparency = 1
 	roster.Visible = false
-	local homeButton = menuButton(roster, "Back", "HOME", 0, 439, 145, 43, cloud, "‹")
-	label(roster, "MapAndMode", Config.arena.name .. "   /   " .. Config.arena.mode, 0, 66, 480, 28, 23, cloud, heavy)
+	local homeButton = menuButton(roster, "Back", "HOME", 0, 439, 145, 43, rosterPalette, "‹")
 	label(roster, "Title", "Select character", 0, 106, 480, 53, 39, ink, heavy)
 	local cards: { [string]: { button: TextButton, badge: TextLabel } } = {}
 	for i, id in Roster.order do
 		local fighter = Roster.fighters[id]
 		local card = button(roster, id, "", (i - 1) * 185, 180, 171, 228, Color3.new(1, 1, 1))
-		card.AutoButtonColor = false
 		round(card, 14)
-		local tint = gradient(card, Interface.shade(fighter.accent, 0.49), Interface.shade(fighter.accent, 0.29))
+		local tint = gradient(card, Interface.shade(fighter.accent, 0.64), Interface.shade(fighter.accent, 0.31))
 		tint.Transparency = NumberSequence.new(0.16, 0.04)
 		preview(card, id, 1, 10, 169, 157)
 		label(card, "Name", id, 14, 164, 143, 29, 23, fighter.accent:Lerp(ink, 0.25), heavy)
@@ -249,19 +306,19 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	local profile = box(lobby, "SelectedCharacter", 535, 0, 395, 530, background)
 	profile.BackgroundTransparency = 1
 	local heroName = label(profile, "Name", "", 0, 7, 164, 44, 34, ink, heavy)
-	local heroHealth = label(profile, "Health", "", 0, 63, 164, 32, 22, mint, heavy)
+	local heroHealth = label(profile, "Health", "", 0, 63, 164, 32, 22, deployPalette.accent, heavy)
 	local heroSpeed = label(profile, "Speed", "", 0, 109, 164, 32, 22, lemon, heavy)
-	local heroLevel = label(profile, "Level", "", 0, 148, 164, 33, 25, cloud, heavy)
-	local upgrade = button(profile, "Upgrade", "", 0, 187, 154, 54, Interface.shade(mint, 0.36), mint)
+	local heroLevel = label(profile, "Level", "", 0, 148, 164, 33, 25, rosterPalette.accent, heavy)
+	local upgrade = button(profile, "Upgrade", "", 0, 187, 154, 54, deployPalette.bottom, deployPalette.accent)
 	upgrade.TextSize = 17
 	round(upgrade, 9)
-	local upgradeEdge = outline(upgrade, mint)
+	local upgradeEdge = outline(upgrade, deployPalette.accent)
 	upgradeEdge.Thickness = 2
 
 	local portrait = box(profile, "Portrait", 167, 2, 227, 239, background)
 	portrait.BackgroundTransparency = 1
 	round(portrait, 16)
-	local portraitEdge = outline(portrait, cloud)
+	local portraitEdge = outline(portrait, black)
 	portraitEdge.Thickness = 2
 	local heroPreviews: { [string]: ViewportFrame } = {}
 	for _, id in Roster.order do
@@ -320,9 +377,8 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		local tile = button(field, if index == 5 then "Passive" else "Slot" .. index, "",
 			x, 30, 74, 74, background)
 		tile.BackgroundTransparency = 1
-		tile.AutoButtonColor = false
 		round(tile, 5)
-		outline(tile, Color3.new(0, 0, 0)).Thickness = 2
+		outline(tile, black).Thickness = 2
 		local gearArt = if index == 1 then crossedLasers(tile) else nil
 		local lockedArt: ImageLabel? = nil
 		if index >= 2 and index <= 4 then
@@ -438,7 +494,7 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 	return {
 		screen = screen, surface = surface, home = home, roster = roster, cards = cards, status = status,
 		heroName = heroName, heroHealth = heroHealth, heroSpeed = heroSpeed, heroLevel = heroLevel, heroPreviews = heroPreviews,
-		portraitEdge = portraitEdge, deployCaption = deployCaption,
+		deployCaption = deployCaption,
 		description = description, gold = gold, upgrade = upgrade, details = details, deploy = deploy,
 		openRoster = openRoster, homeButton = homeButton, hud = hud, slots = slots, fill = fill,
 		healthName = healthName, healthValue = healthValue, score = score, reticle = reticle, fire = fire, leave = leave,
@@ -446,20 +502,23 @@ function Interface.build(parent: PlayerGui, send: (Types.Request) -> ())
 		info = info, infoButton = infoButton, infoHeading = infoHeading, infoDescription = infoDescription,
 		infoStats = infoStats, charge = charge, chargeFill = chargeFill, chargeText = chargeText,
 		death = death, field = field, toast = toast, accent = saffron,
-		upgradeColor = mint,
+		upgradeColor = deployPalette.accent,
 		availableColor = cloud, lockedColor = coral, passiveColor = mint, gearColor = white,
 		resize = function(size: Vector2, touch: boolean)
 			title.Visible = not logo.IsLoaded
 			local stacked = size.X / math.max(1, size.Y) < 1
+			mapHeader.Position = UDim2.new(0.5, 0, 0, if size.X < 640 then 51 else 14)
 			if stacked then
+				lobby.Position = UDim2.new(0.5, 0, 0.5, 17)
 				lobby.Size = UDim2.fromOffset(408, 963)
-				home.Position = UDim2.fromOffset(12, -65)
+				home.Position = UDim2.fromOffset(12, -22)
 				roster.Position = UDim2.fromOffset(12, -49)
 				profile.Position = UDim2.fromOffset(7, 433)
-				lobbyScale.Scale = math.min(1, (size.X - 24) / 408, (size.Y - 36) / 963)
+				lobbyScale.Scale = math.min(1, (size.X - 24) / 408, (size.Y - 82) / 963)
 				title.TextSize = 47
 				logo.Size = UDim2.fromOffset(384, 129)
 			else
+				lobby.Position = UDim2.fromScale(0.5, 0.5)
 				lobby.Size = UDim2.fromOffset(930, 530)
 				home.Position = UDim2.fromOffset(0, 0)
 				roster.Position = UDim2.fromOffset(0, 0)
